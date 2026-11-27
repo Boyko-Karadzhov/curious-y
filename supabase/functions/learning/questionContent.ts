@@ -1,4 +1,5 @@
 import { nonempty, objectSchema, stringSchema, stringsSchema, validMarkdown } from './structured.ts';
+import type { JourneyStep } from '../_shared/journey.ts';
 
 export type AnswerChoice = {
     text: string;
@@ -32,6 +33,8 @@ export const questionSchema = objectSchema({
     },
 });
 export const ANSWER_RULE = `Return correctAnswer as one {text, feedback} object and wrongAnswers as exactly three {text, feedback} objects. Give four plausible mutually exclusive options, one correct. Wrong answers represent distinct misconceptions. No option letters, positions, all/none of the above, length clues or answer indices; the server shuffles the choices. Use a short concrete reasoning task, without a lecture in the stem. Explanation and feedback appear after answering: show only essential reasoning, with 1-2 sentences of specific feedback per choice. Limits: question 1600 characters, explanation 8000, each answer text 600, each feedback 1400. suggestedQuestions contains zero to three follow-ups, at most 300 characters each. Return every requested JSON field.`;
+export const INTUITION_STEM_LIMIT = 240;
+export const INTUITION_CHOICE_LIMIT = 110;
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
 export class JourneyQuestionError extends Error {}
 const isChoice = (value: unknown): value is AnswerChoice => !!value && typeof value === 'object'
@@ -83,8 +86,20 @@ export function validateQuestionContent(value: unknown): QuestionContent {
     return q;
 }
 
-export function validateJourneyQuestion(value: unknown, history: string[]): QuestionContent {
+function validateIntuitionLength(question: QuestionContent): void {
+    const choices = [question.correctAnswer, ...question.wrongAnswers];
+    if (question.question.trim().length > INTUITION_STEM_LIMIT
+        || choices.some(choice => choice.text.trim().length > INTUITION_CHOICE_LIMIT)) {
+        throw new JourneyQuestionError(`Keep Intuition stems within ${INTUITION_STEM_LIMIT} characters and choices within ${INTUITION_CHOICE_LIMIT}.`);
+    }
+}
+
+export function validateJourneyQuestion(value: unknown, history: string[], step?: JourneyStep): QuestionContent {
     const q = validateQuestionContent(value);
+    if (step?.kind === 'dimension' && step.dimension === 'intuition') {
+        validateIntuitionLength(q);
+    }
+
     if (history.some(old => normalize(old) === normalize(q.question))) {
         throw new JourneyQuestionError('Use a new example, not a repeated question. Change the setting and reasoning task.');
     }

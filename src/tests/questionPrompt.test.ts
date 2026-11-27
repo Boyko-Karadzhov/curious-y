@@ -35,6 +35,25 @@ it('keeps precision knowledge out of intuition questions', () => {
     expect(prompt).not.toContain(node.dimensions.precision);
 });
 
+it('uses the planned takeaway and example to write a fresh one-step Intuition question', () => {
+    const node = preparedJourney('Life').nodes[0];
+    if (node.kind !== 'concept') {
+        throw new Error('Expected a concept.');
+    }
+
+    node.title = 'Rotation around single bonds';
+    node.learningObjective = 'Parts of a molecule can turn around some bonds while staying connected.';
+    node.sampleIntuitionQuestion = 'How could these two shapes turn into each other while the atoms stay connected?';
+    const prompt = journeyQuestionPrompt(node, {
+        kind: 'dimension',
+        dimension: 'intuition'
+    });
+    expect(prompt).toContain(node.learningObjective);
+    expect(prompt).toContain(node.sampleIntuitionQuestion);
+    expect(prompt).toContain('one concrete setup and one inference');
+    expect(prompt).toContain('write a fresh question');
+});
+
 it.each(['\r', '\t', '\b', '\f'])('rejects broken LaTeX JSON escapes (%j)', character => {
     const question = {
         ...sampleQuestion(),

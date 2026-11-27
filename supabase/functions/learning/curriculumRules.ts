@@ -1,4 +1,4 @@
-export const BASIC_CONCEPT_RULE = `A prerequisite needs learning whenever the parent would otherwise assume unexplained domain knowledge. A leaf must be one basic idea with a self-contained intuition that a curious 12-year-old can understand using everyday language and primary-school ideas alone. Stop before decomposing ordinary words, familiar experiences, or basic ideas such as counting, comparison, cause and effect, and physical objects.`;
+export const BASIC_CONCEPT_RULE = `Each concept teaches one claim or relationship the learner can use to make one inference. Split independent claims into separate concepts, even when a textbook groups them under one heading. Add an edge only when the parent needs the child to explain or use its claim. Supply incidental facts in the example question. A leaf must be understandable using everyday experience and the facts given in its example. Stop at familiar ideas such as counting, comparison, cause and effect, and physical objects.`;
 
 /* novel angles
 export const ANGLES = [

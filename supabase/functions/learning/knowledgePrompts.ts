@@ -1,12 +1,12 @@
 import { DIMENSION_ORDER, DIMENSIONS, type ConceptNode, type Dimension } from '../_shared/journey.ts';
 
 const LESSON_STANDARD = `Teach the exact concept and domain. Planning summaries are drafts: correct them without changing the concept's scope. Use consistent symbols, units and assumptions. Explain essential unfamiliar terms briefly.
-Write compact reference notes: equations, worked steps and specific facts. No introductions, repeated definitions or praise of the concept. Prefer 2-4 short bullets per dimension; intuition needs only 1-2 sentences. Do not fill the character budget.
+Write compact reference notes: equations, worked steps and specific facts. No introductions, repeated definitions or praise of the concept. Prefer 2-4 short bullets per dimension; intuition needs only 1-2 sentences. Do not fill the character budget. Use the learning objective to keep every dimension centered on the same idea. Use the sample Intuition question as a guide to the lesson's opening level.
 Use only the supplied prerequisites and explain essential new terms. Use math when intrinsic to the concept; never turn qualitative source evaluation or historical interpretation into probability theory. Label illustrative inputs as assumptions. Do not invent probabilities, measurements, dates or attributions. Evidence supports empirical claims; agreement is not proof, and missing corroboration is not disproof.`;
 
 /** One content contract for planning, teaching and questions. */
 export const DIMENSION_GUIDANCE: Record<Dimension, string> = {
-    intuition: 'One concrete picture or analogy, mapped explicitly to this concept and its domain; state its essential limitation. No extended story.',
+    intuition: 'Explain the single takeaway in everyday words using one concrete example. Use an analogy only if it makes the idea clearer. Put detailed limitations in the boundaries dimension.',
     precision: 'Quantitative concept: exact claim, assumptions, central equation, defined symbols and units, short derivation. Qualitative concept: precise plain-language rule and its conditions, without importing an optional mathematical framework.',
     boundaries: 'Quantitative concept: 2-4 cases, parameter → 0, infinity or a critical threshold ⇒ result from the equation ⇒ physical meaning. Hold other assumptions fixed. A singular limit marks a model failure, not a new physical prediction. Include the relevant scale or timescale restriction. Qualitative concept: concrete counterexamples or changed conditions, without artificial numerical limits.',
     application: 'One worked case: stated inputs → substitution or reasoning → result with units → what it means. Keep an illustrative calculation distinct from an observed measurement.',
@@ -20,6 +20,8 @@ function conceptContext(node: ConceptNode, prerequisites: ConceptNode[]): string
         title: node.title,
         topic: node.topic,
         planningSummary: node.definition,
+        learningObjective: node.learningObjective,
+        sampleIntuitionQuestion: node.sampleIntuitionQuestion,
         prerequisites: prerequisites.map(prerequisite => ({
             title: prerequisite.title,
             summary: prerequisite.definition

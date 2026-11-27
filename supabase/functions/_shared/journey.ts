@@ -47,6 +47,8 @@ interface JourneyNodeBase {
 }
 export interface ConceptNode extends JourneyNodeBase {
   kind: 'concept';
+  learningObjective?: string;
+  sampleIntuitionQuestion?: string;
   dimensions: Partial<Record<Dimension, string>>
 }
 export interface BossNode extends JourneyNodeBase {

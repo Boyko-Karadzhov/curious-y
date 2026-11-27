@@ -40,6 +40,8 @@ const dependency = (title: string, dependencies: IConceptDependency[] = []): ICo
     conceptTitle: title,
     conceptFormalDefinition: `${title} formal definition`,
     conceptIntuition: `${title} intuition`,
+    learningObjective: `${title} takeaway`,
+    sampleIntuitionQuestion: `How does ${title} work in this example?`,
     dependencies
 });
 const knowledge = Object.fromEntries(DIMENSION_ORDER.map(dimension => [dimension, `${dimension} knowledge`]));
@@ -109,6 +111,10 @@ it('generates the boss question and its concept tree once each', async () => {
     expect(feedback.requires).toEqual([{ nodeId: control.id }]);
     expect(measurement.requires).toEqual([{ nodeId: control.id }]);
     expect(result.nodes.slice(1).map(node => node.expanded)).toEqual([false, false, false]);
+    expect(feedback).toMatchObject({
+        learningObjective: 'Feedback takeaway',
+        sampleIntuitionQuestion: 'How does Feedback work in this example?'
+    });
     expect(result.nodes.slice(1).map(node => Object.keys(node.dimensions))).toEqual([
         ['intuition', 'precision'], ['intuition', 'precision'], ['intuition', 'precision']
     ]);
@@ -174,5 +180,17 @@ it('rejects malformed concept JSON without retrying', async () => {
     reply(sampleQuestion('Can this cycle?'));
     reply({ dependencies: [{ conceptTitle: 'A' }] });
     await expect(createBoss('key', 'Life', graph([]))).rejects.toThrow('could not prepare valid learning material');
+    expect(callGemini).toHaveBeenCalledTimes(2);
+});
+
+it('requires a concrete question for every planned concept', async () => {
+    replyBoss({
+        ...sampleQuestion(),
+        dependencies: [{
+            ...dependency('Rotation around single bonds'),
+            sampleIntuitionQuestion: ''
+        }]
+    });
+    await expect(createBoss('key', 'Life', graph([]))).rejects.toThrow('short learning objective and sample Intuition question');
     expect(callGemini).toHaveBeenCalledTimes(2);
 });

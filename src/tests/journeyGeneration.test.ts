@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleJourney } from '../../supabase/functions/learning/journey';
 import { callGemini } from '../../supabase/functions/learning/gemini';
+import type { IConceptDependency } from '../../supabase/functions/learning/curriculum';
 import { preparedJourney, sampleQuestion } from './fixtures/preparedJourney';
 import { DIMENSION_ORDER, type JourneyNode, type JourneyProgress } from '../../supabase/functions/_shared/journey';
 import { REASONING_COMPLEXITIES } from '../../supabase/functions/_shared/reasoning';
@@ -181,6 +182,14 @@ describe('Prepared dimension questions', () => {
         expect(callGemini).toHaveBeenCalledTimes(1);
         expect(db.rpc.mock.calls.some(c => c[0] === 'finish_graph_question')).toBe(false);
     });
+    it('rejects the compound pegboard question at the Intuition issuance step', async () => {
+        const { db } = database();
+        answer(sampleQuestion('A student compares an organic biomolecule to a wooden pegboard holding tools, where the carbon backbone is an inert, rigid scaffold and the attached functional groups are the active tools. What physical reality of biomolecules highlights the main breakdown of this analogy?'));
+
+        await expect(explicit(db)).rejects.toThrow('Keep Intuition stems within');
+        expect(db.rpc.mock.calls.some(c => c[0] === 'finish_graph_question')).toBe(false);
+        expect(db.rpc.mock.calls.at(-1)?.[0]).toBe('cancel_question_generation');
+    });
     it('preserves evidence and releases the lease if the only candidate repeats an earlier question', async () => {
         const { db, graph } = database(undefined, false, [question.question]);
         const before = structuredClone(graph.progress);
@@ -201,16 +210,12 @@ describe('Prepared dimension questions', () => {
 });
 
 const completeKnowledge = Object.fromEntries(DIMENSION_ORDER.map(dimension => [dimension, `Full ${dimension} knowledge`]));
-type DependencyFixture = {
-    conceptTitle: string;
-    conceptFormalDefinition: string;
-    conceptIntuition: string;
-    dependencies: DependencyFixture[]
-};
-const dependency = (title: string, dependencies: DependencyFixture[] = []): DependencyFixture => ({
+const dependency = (title: string, dependencies: IConceptDependency[] = []): IConceptDependency => ({
     conceptTitle: title,
     conceptFormalDefinition: `${title} formal definition`,
     conceptIntuition: `${title} intuition`,
+    learningObjective: `${title} takeaway`,
+    sampleIntuitionQuestion: `How does ${title} work in this example?`,
     dependencies
 });
 async function stage(db: ReturnType<typeof database>['db'], response: unknown) {

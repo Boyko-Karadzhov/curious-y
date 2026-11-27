@@ -27,7 +27,7 @@ async function prepareQuestion(context: LearningContext, reservation: Reservatio
     await rateGeneration(context.rpc);
     const history = await context.rpc<string[]>('graph_question_history');
     const prompt = journeyQuestionPrompt(node, target);
-    return structured(await context.getKey(), prompt, questionSchema, value => validateJourneyQuestion(value, history), true, 'knowledge');
+    return structured(await context.getKey(), prompt, questionSchema, value => validateJourneyQuestion(value, history, target), true, 'knowledge');
 }
 
 async function finishQuestion(context: LearningContext, reservation: Reservation, target: JourneyTarget) {
