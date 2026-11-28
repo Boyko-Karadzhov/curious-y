@@ -3,7 +3,7 @@ import { act as flush, fireEvent, render, screen, waitFor, within } from '@testi
 import { describe, expect, it, vi } from 'vitest';
 import { BattlePanel } from '../components/kingdom/BattlePanel';
 import { KingdomPanel } from '../components/kingdom/KingdomPanel';
-import { applyAction, newKingdom, type Kingdom } from '../lib/kingdom/game';
+import { applyAction, newKingdom, settleBattle, type Kingdom } from '../lib/kingdom/game';
 import { ResourceBar } from '../components/game/ResourceBar';
 import { unclaimLegacyVictory } from './fixtures/legacyBattle';
 import { battleImprovement } from '../lib/kingdom/battleDebrief';
@@ -18,6 +18,19 @@ const ready = () => seedRoster({
 });
 
 describe('Battle controls', () => {
+    it('reports fired volleys in the result and shows enemy defense in Chapter 2 scouting', () => {
+        const state = ready();
+        state.cleared = 10;
+        const result = settleBattle(applyAction(state, {
+            type: 'start',
+            stage: 11
+        }));
+        render(<BattlePanel state={result} act={vi.fn()} unavailable={false} onLearn={vi.fn()} />);
+        const volleys = result.battle!.castleVolleys!.player!.count;
+        expect(screen.getByText(`Your castle fired ${volleys} volleys`)).toBeVisible();
+        expect(screen.getByText('The enemy castle fires volleys at nearby units.')).toBeVisible();
+    });
+
     it('assigns a healer to the fifth slot alongside all four attacking classes', async () => {
         const state = applyAction(seedRoster({
             ...newKingdom(),

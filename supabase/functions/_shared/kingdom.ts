@@ -715,7 +715,7 @@ export const unitStats = (id: UnitId, level: number, rulesVersion: RulesVersion 
 };
 
 export function effectDescription(id: BuildingId, level: number, keepLevel = 1): string {
-    if (!level) {
+    if (!level && id !== 'watchtower') {
         return 'Not built';
     }
 

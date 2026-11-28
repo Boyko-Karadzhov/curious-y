@@ -59,6 +59,7 @@ export const BattlePanel: React.FC<Props> = ({ state, act, unavailable, onLearn,
                 <div className="mt-4 text-sm" aria-label="Opponent scouting">
                     <h3 className="font-bold">Opponent · Stage {stageLabel(preparation.stage)}</h3>
                     <p>{preparation.enemyMaxHp} castle HP · first recruit at {battleSeconds(preparation, preparation.config.enemy.firstSpawn)}s, then every {battleSeconds(preparation, preparation.config.enemy.spawnInterval)}s in the order below.</p>
+                    {!!preparation.config.castleDefense?.enemy && <p className="mt-1 text-xs text-sky-200">The enemy castle fires volleys at nearby units.</p>}
                     {preparation.config.enemy.units.map((u, i) => <p key={`${u.id}-${i}`} className="mt-1 text-xs text-slate-300">{ALL_UNIT_IDENTITIES.find(spec => spec.id === u.id)!.name}: {u.hp} HP · {Number((unitDamagePerSecond(u) * battleSpeed(preparation.config.rulesVersion)).toFixed(2))} damage/sec · {ALL_UNIT_IDENTITIES.find(spec => spec.id === u.id)!.role}</p>)}
                 </div>
             </section>

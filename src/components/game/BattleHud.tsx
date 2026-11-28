@@ -142,6 +142,7 @@ function BattleResult({ props }: { props: Props }) {
                     ? <p className="mt-2 text-sm font-bold text-white">{state.cleared} territories conquered · {dailyTribute(state.cleared)} daily Gold</p>
                     : <p className="mt-1 text-xs text-slate-300">{result === 'victory' ? `Stage ${stageLabel(battle.stage)} conquered · +10 daily tribute · Next: ${stageLabel(nextStage)}` : `Stage ${stageLabel(nextStage)}`}</p>}
                 <p data-battle-gold className="mt-2 text-sm font-bold text-amber-300">{result === 'victory' ? `+${pendingReward ? reward.totalGold : battle.paidGold ?? reward.totalGold} Gold ${pendingReward ? 'ready to collect' : 'earned'}` : `Victory reward: ${reward.totalGold} Gold`}</p>
+                <CastleVolleySummary battle={battle} />
                 {reward.bonusGold > 0 && <p className="mt-1 text-xs text-amber-200">{reward.baseGold} base + {reward.bonusGold} Treasury ({reward.treasuryPercent}%) · fixed at battle start</p>}
                 {pendingReward && <p role="status" className="mt-2 text-xs text-amber-100">Collect your Gold to unlock the next battle.</p>}
                 {!hasArmy && <p className="mt-2 text-xs text-amber-200">Equip a unit below. Recruit copies at the Recruitment Hall in Castle.</p>}
@@ -153,6 +154,16 @@ function BattleResult({ props }: { props: Props }) {
             </>}
         </div>
     </div>;
+}
+
+function CastleVolleySummary({ battle }: { battle: Battle }) {
+    const home = battle.castleVolleys?.player?.count ?? 0;
+    const enemy = battle.castleVolleys?.enemy?.count ?? 0;
+    const reports = [
+        home ? `Your castle fired ${home} ${home === 1 ? 'volley' : 'volleys'}` : '',
+        enemy ? `Enemy castle fired ${enemy} ${enemy === 1 ? 'volley' : 'volleys'}` : ''
+    ].filter(Boolean);
+    return reports.length ? <p className="mt-1 text-xs text-sky-200">{reports.join(' · ')}</p> : null;
 }
 
 type ResultActionsProps = {
