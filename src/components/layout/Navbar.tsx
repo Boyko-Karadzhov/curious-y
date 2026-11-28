@@ -71,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Learner';
 
     return (
-        <header className="app-navbar relative z-20 bg-[#0b1b2b]/95 backdrop-blur-xl border-b border-white/10 shadow-xl">
+        <header className="app-navbar relative z-30 bg-[#0b1b2b]/95 backdrop-blur-xl border-b border-white/10 shadow-xl">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 {/* Brand Logo */}
                 <button
