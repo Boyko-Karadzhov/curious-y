@@ -204,8 +204,9 @@
 }
 .castle-volley-flight img {
   position: absolute;
-  width: 26px;
+  width: clamp(48px, 6vw, 64px);
   max-width: none;
+  filter: drop-shadow(0 1px 2px #44280e);
   transform: translate(-50%, -50%) scaleX(var(--facing));
   animation: castle-volley-flight 260ms linear forwards;
 }
