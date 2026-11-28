@@ -4,6 +4,7 @@ import { AvailableActionIndicator } from './AvailableActionIndicator';
 import { availableCastleAction } from '../../lib/kingdom/availability';
 import { UnitPortrait } from './UnitPortrait';
 import { EquipStarterArmy } from './EquipStarterArmy';
+import { SpareUnitDecision } from './SpareUnitDecision';
 import './recruitment.css';
 
 export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
@@ -66,5 +67,6 @@ export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
             <p className="mt-3 text-sm font-bold">Three copies added to your collection. Prepare your army to equip them.</p>
         </div>}
         <EquipStarterArmy state={state} blocked={blocked || busy} perform={perform} onEquipped={onEquipped} />
+        <SpareUnitDecision state={state} blocked={blocked || busy} perform={perform} />
     </section>;
 }

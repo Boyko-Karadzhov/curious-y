@@ -1,4 +1,5 @@
-import { availableProduction, battleSeconds, eligibleUnit, innateXP, recruitmentCost, unitDefinition, upgradeStatus, xpProgress, type Battle, type Kingdom } from './game';
+import { availableProduction, battleSeconds, eligibleUnit, recruitmentCost, unitDefinition, upgradeStatus, type Battle, type Kingdom } from './game';
+import { trainingSuggestion } from './unitTraining';
 
 export function battleOutcome(battle: Battle) {
     return {
@@ -29,15 +30,6 @@ type Improvement = {
 
 function classOf(unitId: Parameters<typeof unitDefinition>[0]) {
     return unitDefinition(unitId).unitClass;
-}
-
-function trainingTarget(state: Kingdom, spare: Kingdom['units'][string][]) {
-    return state.armySlots.filter(id => id !== null).map(id => state.units[id]).find(recruit => {
-        const progress = xpProgress(recruit);
-        const xp = spare.filter(unit => !unit.locked && classOf(unit.unitId) === classOf(recruit.unitId))
-            .reduce((sum, unit) => sum + innateXP(unit.unitId) + unit.investedXP, 0);
-        return xp >= progress.required - progress.current;
-    });
 }
 
 function recruitImprovement(state: Kingdom): Improvement | undefined {
@@ -97,10 +89,10 @@ export function battleImprovement(state: Kingdom): Improvement {
         };
     }
 
-    const training = trainingTarget(state, spare);
-    if (training) {
+    const training = trainingSuggestion(state, true);
+    if (training && training.after.level > training.before.level) {
         return {
-            label: `Train ${unitDefinition(training.unitId).name}`,
+            label: `Train ${training.name}`,
             reason: 'Your spare copies can raise this equipped unit by a level.',
             destination: 'roster'
         };
