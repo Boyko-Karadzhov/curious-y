@@ -218,9 +218,20 @@
   overflow-y: auto;
 }
 
-.battle-view-expanded .battle-view-toolbar { flex-shrink: 0; }
-.battle-view-expanded .battlefield { flex: 1; min-height: 0; height: auto; }
-.battle-view-expanded .battlefield:has(.battle-result) { flex: 1 0 auto; min-height: min-content; }
+.battle-view-expanded .battle-view-toolbar,
+.battle-view-expanded .battlefield {
+  width: min(100%, 100rem, max(64rem, 220dvh));
+  margin-inline: auto;
+  flex-shrink: 0;
+}
+.battle-view-expanded .battlefield {
+  height: min(34rem, calc(100dvh - 4rem));
+  margin-block: auto;
+}
+.battle-view-expanded .battlefield:has(.battle-result) {
+  height: auto;
+  min-height: min(30rem, calc(100dvh - 4rem));
+}
 .battle-rotate-hint { display: none; }
 @media (orientation: portrait) {
   .battle-view-expanded .battle-rotate-hint { display: flex; }

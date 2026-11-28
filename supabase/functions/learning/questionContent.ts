@@ -37,6 +37,9 @@ export const ANSWER_RULE = `${WHY_QUESTION_RULE}
 Return correctAnswer as one {text, feedback} object and wrongAnswers as exactly three {text, feedback} objects. Each option gives a plausible reason for the stated outcome; the setup must support exactly one. Wrong answers represent distinct misconceptions. No option letters, positions, all/none of the above, length clues or answer indices; the server shuffles the choices. Explanation and feedback appear after answering: show only essential reasoning, with 1-2 sentences of specific feedback per choice. Limits: question 1600 characters, explanation 8000, each answer text 600, each feedback 1400. suggestedQuestions contains zero to three follow-ups, at most 300 characters each. Return every requested JSON field.`;
 export const INTUITION_STEM_LIMIT = 240;
 export const INTUITION_CHOICE_LIMIT = 110;
+export const CAMPAIGN_STEM_LIMIT = 320;
+export const CAMPAIGN_CHOICE_LIMIT = 125;
+export type QuestionStep = JourneyStep & { campaign?: true };
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
 export class JourneyQuestionError extends Error {}
 const isChoice = (value: unknown): value is AnswerChoice => !!value && typeof value === 'object'
@@ -96,18 +99,22 @@ export function validateQuestionContent(value: unknown): QuestionContent {
     return q;
 }
 
-function validateIntuitionLength(question: QuestionContent): void {
+function validateShortQuestion(question: QuestionContent, label: string, stemLimit: number, choiceLimit: number): void {
     const choices = [question.correctAnswer, ...question.wrongAnswers];
-    if (question.question.trim().length > INTUITION_STEM_LIMIT
-        || choices.some(choice => choice.text.trim().length > INTUITION_CHOICE_LIMIT)) {
-        throw new JourneyQuestionError(`Keep Intuition stems within ${INTUITION_STEM_LIMIT} characters and choices within ${INTUITION_CHOICE_LIMIT}.`);
+    if (question.question.trim().length > stemLimit
+        || choices.some(choice => choice.text.trim().length > choiceLimit)) {
+        throw new JourneyQuestionError(`Keep ${label} stems within ${stemLimit} characters and choices within ${choiceLimit}.`);
     }
 }
 
-export function validateJourneyQuestion(value: unknown, history: string[], step?: JourneyStep): QuestionContent {
+export function validateJourneyQuestion(value: unknown, history: string[], step?: QuestionStep): QuestionContent {
     const q = validateQuestionContent(value);
     if (step?.kind === 'dimension' && step.dimension === 'intuition') {
-        validateIntuitionLength(q);
+        validateShortQuestion(q, 'Intuition', INTUITION_STEM_LIMIT, INTUITION_CHOICE_LIMIT);
+    }
+
+    if (step?.campaign) {
+        validateShortQuestion(q, 'campaign application', CAMPAIGN_STEM_LIMIT, CAMPAIGN_CHOICE_LIMIT);
     }
 
     if (history.some(old => normalize(old) === normalize(q.question))) {

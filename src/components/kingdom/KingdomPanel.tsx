@@ -7,7 +7,7 @@ import { KnowledgeTowers } from './KnowledgeTowers';
 import { TopicName } from '../../lib/kingdom/game';
 import React, { useRef, useState } from 'react';
 import { BookOpen, Castle, Flag, Shield, Sparkles } from 'lucide-react';
-import { DOCTRINES, Action, UNITS, BUILDINGS, BUILDING_DEFINITIONS, effectDescription, unitDamagePerSecond, keepAppearance, Kingdom, MAX_LEVEL, formatCost, castleHp, unitStats, upgradeStatus } from '../../lib/kingdom/game';
+import { DOCTRINES, Action, UNITS, BUILDINGS, BUILDING_DEFINITIONS, effectDescription, unitDamagePerSecond, keepAppearance, Kingdom, MAX_LEVEL, formatCost, castleHp, unitStats, upgradeStatus, type BuildingId } from '../../lib/kingdom/game';
 import { ProgressionGoal } from '../../lib/kingdom/goals';
 import { type LearningShortcut } from '../../lib/kingdom/learningPath';
 import { MarketPanel } from './MarketPanel';
@@ -26,11 +26,12 @@ interface Props {
   pendingReward?: boolean;
   onPrepareArmy?: (slot?: number) => void;
   goalCard?: React.ReactNode;
+  trackedBuilding?: BuildingId;
   onSelectGoal?: (goal: ProgressionGoal) => void;
 }
 const button = 'min-h-11 w-full rounded-xl px-4 py-3 text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors';
 
-export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverBacked = false, onLearn, onPrepareArmy, goalCard, onSelectGoal, onLearnTopic, learningBlocked, pendingReward }) => {
+export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverBacked = false, onLearn, onPrepareArmy, goalCard, trackedBuilding, onSelectGoal, onLearnTopic, learningBlocked, pendingReward }) => {
     const { busy, setBusy, selected, setSelected, notice, setNotice, goalExpanded, setGoalExpanded, pending, details } = useCastlePanelState();
     const active = !!state.battle && !state.battle.result;
     const blocked = busy || unavailable;
@@ -82,8 +83,8 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                 <div className="flex flex-wrap gap-4 text-xs font-bold text-slate-300"><span className="inline-flex items-center gap-1.5"><Shield size={14} /> {castleHp(state.castle)} HP</span><span className="inline-flex items-center gap-1.5"><Flag size={14} /> {state.cleared} territories</span><span className="text-amber-200">{state.gold} Gold · {state.food} Food · {state.metal} Metal</span></div>
             </header>
             <div className="grid items-stretch xl:grid-cols-[minmax(0,1fr)_320px]">
-                <CastleMap unavailable={unavailable} state={state} selected={selected} onSelect={select} onInspect={() => details.current?.focus({ preventScroll: false })} />
-                <section id="castle-building-details" ref={details} tabIndex={-1} aria-label={`${name} details`} className="bg-[#f7f6ee] p-5 text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 sm:p-6">
+                <CastleMap unavailable={unavailable} state={state} selected={selected} trackedBuilding={trackedBuilding} onSelect={select} onInspect={() => inspectBuilding(details.current)} />
+                <section id="castle-building-details" ref={details} tabIndex={-1} aria-label={`${name} details`} className="scroll-mt-48 bg-[#f7f6ee] p-5 text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 sm:scroll-mt-40 sm:p-6">
                     <button type="button" className="mb-3 min-h-11 text-xs font-bold text-slate-600 xl:hidden" onClick={() => {
                         const plot = document.getElementById(selected === 'castle' ? 'kingdom-castle' : `kingdom-building-${selected}`); plot?.focus({ preventScroll: true }); plot?.scrollIntoView({
                             block: 'center',
@@ -166,6 +167,11 @@ function useCastlePanelState() {
         pending,
         details
     };
+}
+
+function inspectBuilding(details: HTMLElement | null) {
+    details?.focus({ preventScroll: true });
+    details?.scrollIntoView?.({ block: 'start' });
 }
 
 function castleSelection(state: Kingdom, selected: CastleSelection, blocked: boolean) {

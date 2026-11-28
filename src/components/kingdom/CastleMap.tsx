@@ -57,10 +57,11 @@ export function BuildingVisual({ id, ghost = false }: {
     return <img src={buildingArt(id)} alt="" aria-hidden="true" width="512" height="512" className={`castle-building-art object-contain ${ghost ? 'castle-building-ghost' : ''}`} />;
 }
 
-export function CastleMap({ state, selected, onSelect, onInspect, unavailable = false }: {
+export function CastleMap({ state, selected, trackedBuilding, onSelect, onInspect, unavailable = false }: {
   state: Kingdom;
   unavailable?: boolean;
   selected: CastleSelection;
+  trackedBuilding?: BuildingId;
   onSelect: (id: CastleSelection) => void;
   onInspect: () => void;
 }) {
@@ -100,15 +101,17 @@ export function CastleMap({ state, selected, onSelect, onInspect, unavailable = 
             const availableAction = !unavailable ? availableCastleAction(state, spec.id) : null;
             const status = level ? `Level ${level}` : locked ? `Keep ${spec.unlock} required` : 'Empty plot';
             const Marker = locked ? LockKeyhole : Hammer;
-            return <button type="button" key={spec.id} id={`kingdom-building-${spec.id}`} className={`castle-plot ${level ? 'castle-plot-built' : 'castle-plot-empty'}`} style={{
+            const tracked = trackedBuilding === spec.id;
+            return <button type="button" key={spec.id} id={`kingdom-building-${spec.id}`} className={`castle-plot ${level ? 'castle-plot-built' : 'castle-plot-empty'}`} data-tracked={tracked || undefined} style={{
                 left: `${plots[spec.id].x}%`,
                 top: `${plots[spec.id].y}%`
-            }} aria-description={availableAction ?? undefined} aria-label={`${spec.name} · ${status}`} aria-pressed={selected === spec.id} aria-controls="castle-building-details" onFocus={() => onSelect(spec.id)} onClick={() => {
+            }} aria-description={[tracked && 'Tracked goal', availableAction].filter(Boolean).join('. ') || undefined} aria-label={`${spec.name} · ${status}`} aria-pressed={selected === spec.id} aria-controls="castle-building-details" onFocus={() => onSelect(spec.id)} onClick={() => {
                 onSelect(spec.id); onInspect();
             }}>
                 <span className="castle-plot-foundation" /><BuildingVisual id={spec.id} ghost={!level} />
                 {!level && <span className={`castle-plot-marker ${locked ? 'castle-plot-locked' : ''}`}><Marker size={18} /></span>}
                 <span className="castle-plot-label"><strong>{spec.name}</strong><span>{status}</span></span>
+                {tracked && <span aria-hidden="true" className="castle-goal-marker">Goal</span>}
                 {availableAction && <AvailableActionIndicator className="castle-ready" label={availableAction} />}
             </button>;
         })}

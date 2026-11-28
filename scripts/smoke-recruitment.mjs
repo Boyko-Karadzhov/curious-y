@@ -39,7 +39,7 @@ try{
   await command(recruit,recruitId);assert.deepEqual(snapshot.result,reveal);assert.equal(Object.keys(snapshot.state.units).length,3);
   await command({type:'start',stage:1});assert.equal(snapshot.state.battle.config.rulesVersion,15);assert.equal(snapshot.state.battle.config.fieldLimit,32);
   assert.equal(snapshot.state.battle.config.slots[0].spawnInterval,18);assert.equal(snapshot.state.battle.config.enemy.spawnInterval,33);
-  assert.equal(snapshot.state.battle.result,'victory');assert.equal(snapshot.state.cleared,1);assert.equal(snapshot.state.gold,10);assert.equal(snapshot.state.buildings.treasury,0);
+  assert.equal(snapshot.state.battle.result,'victory');assert.equal(snapshot.state.cleared,1);assert.equal(snapshot.state.gold,70);assert.equal(snapshot.state.buildings.treasury,0);
   await command({type:'collect-battle',stage:1});assert.equal(snapshot.state.gold,70);assert.equal(snapshot.state.lifetimeGold,70);
   await command({type:'army',slots:[...Object.keys(snapshot.state.units),null,null]});
   await command({type:'start',stage:2});assert.equal(snapshot.state.battle.result,'defeat');

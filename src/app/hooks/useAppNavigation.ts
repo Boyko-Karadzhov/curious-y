@@ -46,12 +46,7 @@ export function useAppNavigation(settingsOpen: boolean) {
             : view === 'battle'
                 ? battleDestination.current
                 : upgradeDestination.current;
-        const target = document.getElementById(destination);
-        target?.focus({ preventScroll: true });
-        target?.scrollIntoView({
-            block: 'start',
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        });
+        focusDestination(destination, view);
     }, [navigationFocus, view, settingsOpen]);
 
     return {
@@ -62,4 +57,18 @@ export function useAppNavigation(settingsOpen: boolean) {
         navigateUpgrade,
         focusLearn
     };
+}
+
+function focusDestination(destination: string, view: AppView) {
+    const target = document.getElementById(destination);
+    target?.focus({ preventScroll: true });
+    const content = view === 'castle' ? document.getElementById('castle-building-details') ?? target : target;
+    if (content !== target) {
+        content?.focus({ preventScroll: true });
+    }
+
+    content?.scrollIntoView?.({
+        block: 'start',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
 }

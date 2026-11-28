@@ -27,7 +27,6 @@ export function FirstConquestRecap({ graph, concept }: {
 const checkpointCopy: Record<number, string> = {
     4: 'Four territories now earn 40 daily Gold. Your kingdom is ready for the next stretch of the campaign.',
     7: 'Seven territories now earn 70 daily Gold. Two more battles stand between you and the chapter finale.',
-    10: 'Your first chapter is complete. Ten territories earn 100 daily Gold, and Chapter 2 is open.',
 };
 
 export function ConquestCheckpoint({ stage, graph, concept }: {

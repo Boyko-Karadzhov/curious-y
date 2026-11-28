@@ -1,6 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Kingdom } from './game';
+import { Battle, Kingdom } from './game';
 import { BattlePlayback } from './battlePlayback';
+
+type SavedPlayback = {
+    id?: string;
+    elapsed?: number;
+    done?: boolean;
+};
+
+function savedPlayback(storageKey: string, battle: Battle) {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as SavedPlayback | null;
+        if (saved?.id === battle.id) {
+            return saved;
+        }
+    } catch { /* Playback storage is optional and never owns progress. */ }
+
+    return null;
+}
+
+function restorePlayback(storageKey: string, battle: Battle) {
+    const saved = savedPlayback(storageKey, battle);
+    const elapsed = saved?.elapsed ?? 0;
+    const controller = new BattlePlayback(battle, Number.isFinite(elapsed) ? elapsed : 0);
+    if (saved?.done === true) {
+        controller.finish();
+    }
+
+    return controller;
+}
+
+function savePlayback(storageKey: string, controller: BattlePlayback) {
+    try {
+        sessionStorage.setItem(storageKey, JSON.stringify({
+            id: controller.outcome.id,
+            elapsed: controller.battle.elapsed,
+            done: !!controller.battle.result
+        }));
+    } catch { /* Losing a viewing position cannot lose the settled battle. */ }
+}
 
 export function useBattlePlayback(state: Kingdom, userId?: string) {
     const battle = state.battle;
@@ -16,27 +54,9 @@ export function useBattlePlayback(state: Kingdom, userId?: string) {
     const [, redraw] = useState(0);
     // Identity, not snapshot reference: wallet refreshes cannot rewind a replay.
     if (playback.key !== key) {
-        let elapsed = 0;
-        let done = battle?.rewardCollected ?? false;
-        try {
-            const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-            if (saved?.id === battle?.id) {
-                if (Number.isFinite(saved.elapsed)) {
-                    elapsed = saved.elapsed;
-                }
-
-                done ||= saved.done === true;
-            }
-        } catch { /* Playback storage is optional and never owns progress. */ }
-
-        const controller = key && battle ? new BattlePlayback(battle, elapsed) : null;
-        if (done) {
-            controller?.finish();
-        }
-
         setPlayback({
             key,
-            controller
+            controller: key && battle ? restorePlayback(storageKey, battle) : null
         });
     }
 
@@ -49,15 +69,7 @@ export function useBattlePlayback(state: Kingdom, userId?: string) {
         let frame = 0;
         let last: number | undefined;
         let savedAt = 0;
-        const save = () => {
-            try {
-                sessionStorage.setItem(storageKey, JSON.stringify({
-                    id: controller.outcome.id,
-                    elapsed: controller.battle.elapsed,
-                    done: !!controller.battle.result
-                }));
-            } catch { /* Losing a viewing position cannot lose the settled battle. */ }
-        };
+        const save = () => savePlayback(storageKey, controller);
 
         const render = (now: number) => {
             if (document.hidden) {
@@ -102,9 +114,10 @@ export function useBattlePlayback(state: Kingdom, userId?: string) {
         }
 
         controller.finish();
+        savePlayback(storageKey, controller);
         redraw(value => value + 1);
         return true;
-    }, [controller]);
+    }, [controller, storageKey]);
     const active = controller && !controller.battle.result;
     return {
         state: active ? {

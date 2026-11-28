@@ -208,7 +208,7 @@ describe('Battle renderer scheduling', () => {
             removeEventListener: vi.fn()
         };
         vi.mocked(window.matchMedia).mockReturnValue(media as unknown as MediaQueryList);
-        context = Object.fromEntries(['setTransform', 'clearRect', 'save', 'restore', 'translate', 'scale', 'fillRect', 'drawImage', 'rotate', 'beginPath', 'arc', 'ellipse', 'fill', 'stroke', 'fillText', 'strokeText', 'strokeRect', 'moveTo', 'lineTo'].map(name => [name, vi.fn()])) as unknown as CanvasRenderingContext2D;
+        context = Object.fromEntries(['setTransform', 'clearRect', 'save', 'restore', 'translate', 'scale', 'fillRect', 'drawImage', 'rotate', 'beginPath', 'arc', 'ellipse', 'fill', 'stroke', 'fillText', 'strokeText', 'strokeRect', 'moveTo', 'lineTo', 'roundRect', 'closePath'].map(name => [name, vi.fn()])) as unknown as CanvasRenderingContext2D;
         renderer = new BattleRenderer(document.createElement('canvas'), context);
     });
     afterEach(() => {

@@ -156,8 +156,6 @@ function playChapterStage(state: Kingdom, stage: number) {
         stage
     }));
     expect(result.battle?.result, `stage ${stage}`).toBe('victory');
-    return applyAction(result, {
-        type: 'collect-battle',
-        stage
-    });
+    expect(result.battle?.rewardCollected).toBe(true);
+    return result;
 }

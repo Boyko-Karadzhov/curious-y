@@ -71,7 +71,7 @@ export async function testCastleProgression({ db, rpc, check, scalar }) {
   const upgraded = await command({ type: 'building', id: 'treasury' });
   check(upgraded.state.battle.config.reward.totalGold, 60);
   const paid = await command({ type: 'collect-battle', stage: 1 });
-  check(paid.state.gold, upgraded.state.gold + 60); check(paid.state.battle.paidGold, 60);
+  check(paid.state.gold, upgraded.state.gold); check(paid.state.battle.paidGold, 60);
   const again = await command({ type: 'collect-battle', stage: 1 }); check(again.state.gold, paid.state.gold);
   c = await rpc('kingdom_command_context', other, 0);
   await assert.rejects(rpc('commit_kingdom_command', other, 0, c.revision, randomUUID(), { type: 'tick' }, { ...c.state, buildings: { ...c.state.buildings, library: 1 } }, null), /Invalid/);
@@ -102,7 +102,7 @@ export async function testCastleRaces({ db, pool, rpc, check }) {
   const purchase = applyAction(stale.state, { type: 'building', id: 'treasury' });
   check(await rpc('commit_kingdom_command', user, 0, stale.revision, randomUUID(), { type: 'building', id: 'treasury' }, purchase, null), null);
   check((await rpc('kingdom_snapshot', user)).state.towers.points.force, 1000000);
-  // Collection racing a Treasury upgrade must retry against the same frozen reward.
+  // A stale claim racing a Treasury upgrade cannot pay the frozen reward twice.
   let battleState = funded();
   battleState.buildings.barracks = 1; battleState.buildings.treasury = 1;
   battleState.units.militia={unitId:'militia',investedXP:0,locked:false}; battleState.armySlots = ['militia', null, null, null, null];
@@ -123,7 +123,7 @@ export async function testCastleRaces({ db, pool, rpc, check }) {
     if (!existing) await rpc('commit_kingdom_command', user, 0, current.revision, ids[i], actions[i], applyAction(current.state, actions[i]), null);
   }
   const paid = await rpc('kingdom_snapshot', user);
-  check(paid.state.gold, battleState.gold - 80 + 60); check(paid.state.battle.paidGold, 60); check(paid.state.buildings.treasury, 2);
+  check(paid.state.gold, battleState.gold - 80); check(paid.state.battle.paidGold, 60); check(paid.state.buildings.treasury, 2);
   const collect = { type: 'collect-battle', stage: 1 }, retryId = randomUUID();
   await Promise.all(Array.from({ length: 3 }, () => pool.query(
     'SELECT public.commit_kingdom_command($1,0,$2,$3,$4,$5,NULL)', [user, paid.revision, retryId, collect, applyAction(paid.state, collect)])));

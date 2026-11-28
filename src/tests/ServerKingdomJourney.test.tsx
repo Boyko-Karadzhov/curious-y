@@ -690,7 +690,7 @@ describe('Merged server learning → Phase I journey', () => {
 
     it('warms the initial trees and issues the opening question on request', async () => {
         render(<App />);
-        const start = await screen.findByRole('button', { name: 'Learn Earth & Life' });
+        const start = await screen.findByRole('button', { name: 'Learn Life for Essence' });
         await waitFor(() => expect(prepareInitialTree).toHaveBeenCalledWith('Life', expect.any(Function)));
         expect(practiceJourney).not.toHaveBeenCalled();
         fireEvent.click(start);
@@ -708,8 +708,14 @@ describe('Merged server learning → Phase I journey', () => {
             generation: 0
         });
         render(<App />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Learn Earth & Life' }));
+        const resource = topic === 'Life' ? 'Essence' : 'Astral Dust';
+        vi.mocked(practiceJourney).mockResolvedValueOnce({
+            ...question,
+            topic
+        });
+        fireEvent.click(await screen.findByRole('button', { name: `Learn ${topic} for ${resource}` }));
         await screen.findByText(question.questionText);
+        expect(screen.getByText(`Earn ${resource} for the Recruitment Hall · 0/5 funded`)).toBeVisible();
         expect(practiceJourney).toHaveBeenCalledExactlyOnceWith(topic, expect.any(Object));
         expect(screen.queryByRole('button', { name: `Choose topic ${topic}` })).not.toBeInTheDocument();
     });

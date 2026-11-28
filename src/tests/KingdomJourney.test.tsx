@@ -1,4 +1,5 @@
 import { startJourney } from './fixtures/journeyUI';
+import { unclaimLegacyVictory } from './fixtures/legacyBattle';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -146,7 +147,7 @@ describe('Playable Phase I journey', () => {
     async function collectGoalAnswer() {
         fireEvent.click(await screen.findByRole('button', { name: /A net force changes velocity/ }));
         fireEvent.click(await screen.findByRole('button', { name: 'Collect' }));
-        return within(await screen.findByRole('region', { name: 'Question payoff' }));
+        return within(await screen.findByRole('region', { name: 'Question result' }));
     }
 
     function saveStartingDust(amount: number) {
@@ -172,10 +173,10 @@ describe('Playable Phase I journey', () => {
         });
         saveStartingDust(2);
         mount();
-        fireEvent.click(await screen.findByRole('button', { name: 'Learn Earth & Life' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Learn Life for Essence' }));
         fireEvent.click(await (await collectGoalAnswer()).findByRole('button', { name: 'Learn Earth & Space for Astral Dust' }));
         fireEvent.click(await (await collectGoalAnswer()).findByRole('button', { name: 'Build Recruitment Hall' }));
-        await screen.findByRole('button', { name: 'Recruitment Hall · Level 1' });
+        expect(await screen.findByRole('region', { name: 'Recruitment Hall details' })).toHaveFocus();
         expect(demo.mock.lastCall?.[1]).toBe('Earth & Space');
         expect(loadKingdom(userId).buildings.barracks).toBe(1);
     });
@@ -189,7 +190,7 @@ describe('Playable Phase I journey', () => {
         expect(navigation.getByTitle('Castle actions available')).toBeInTheDocument();
         fireEvent.click(navigation.getByRole('button', { name: 'Castle · Level 1' }));
         const plot = screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' });
-        expect(plot).toHaveAccessibleDescription('Build available');
+        expect(plot).toHaveAccessibleDescription('Tracked goal. Build available');
         expect(within(plot).getByTitle('Build available')).toBeInTheDocument();
         fireEvent.click(plot);
         const build = screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' });
@@ -372,7 +373,7 @@ describe('Playable Phase I journey', () => {
         expect(loadKingdom(userId).tokens.Physics).toBe(0);
     });
 
-    it('restores the battlefield Collect state after reload and keeps it visible on a failed save', async () => {
+    it('restores the battlefield Collect state for a legacy save and keeps it visible after failure', async () => {
         let state = newKingdom(); state.buildings.barracks = 1; state.units.militia={
             unitId:'militia',
             investedXP:0,
@@ -384,7 +385,7 @@ describe('Playable Phase I journey', () => {
         });
     state.battle!.enemyHp = 0;
     state = applyAction(state, { type: 'tick' });
-    localStorage.setItem(`curious_y_phase1_v1_${userId}`, JSON.stringify(state));
+    localStorage.setItem(`curious_y_phase1_v1_${userId}`, JSON.stringify(unclaimLegacyVictory(state)));
     let app = mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Battle' }));
     expect(within(screen.getByRole('group', { name: 'Battlefield' })).getByRole('button', { name: 'Collect' })).toBeEnabled();
@@ -424,17 +425,16 @@ describe('Playable Phase I journey', () => {
         await screen.findByRole('button', { name: 'Army slot 3: Hatchling' });
         fireEvent.click(await screen.findByRole('button', { name: 'Start battle' }));
         await waitFor(() => expect(loadKingdom(userId).cleared).toBe(1));
-        expect(loadKingdom(userId).gold).toBe(0);
+        expect(loadKingdom(userId).gold).toBe(60);
         expect(loadKingdom(userId).buildings.treasury).toBe(0);
-        fireEvent.click(await screen.findByRole('button', { name: 'Skip battle' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Show result' }));
         expect(await screen.findByRole('region', { name: 'First conquest recap' })).toHaveTextContent('captured its first territory');
     }
 
     it('guides a fresh Demo through learning, starter army, conquest recap and income', async () => {
         await recruitFirstPackFromScratch();
         await equipAndWinFirstBattle();
-        fireEvent.click(await screen.findByRole('button',{name:'Collect'}));
-        await waitFor(()=>expect(loadKingdom(userId).gold).toBe(60));
+        expect(screen.queryByRole('button', { name: 'Collect' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button',{name:'Collect all'}));
         await waitFor(()=>expect(loadKingdom(userId).gold).toBe(170));
         expect(loadKingdom(userId).lifetimeGold).toBe(170);
@@ -663,7 +663,7 @@ describe('Playable Phase I journey', () => {
         vi.useRealTimers();
         fireEvent.click(screen.getByRole('button', { name: 'Battle' }));
         expect(screen.getByRole('group', { name: 'Unit spawns' })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Skip battle' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Show result' }));
         await screen.findByRole('dialog', { name: 'Territory conquered!' });
         expect(loadKingdom(userId).buildings.barracks).toBe(1);
         fireEvent.click(await screen.findByRole('button', { name: 'Learn' }));

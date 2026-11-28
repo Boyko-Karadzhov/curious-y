@@ -2,16 +2,19 @@ import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { KNOWLEDGE_RESOURCES, type LearningReward } from '../../game/economy';
 import { HelpTip } from '../common/HelpTip';
+import { UnitPortrait } from '../kingdom/UnitPortrait';
+import { unitDefinition, type UnitId } from '../../lib/kingdom/game';
 
 export interface AnswerReward extends LearningReward { collected: boolean }
 interface LearningRewardCardProps {
   reward: AnswerReward;
+  bonusUnit?: UnitId;
   isCollecting?: boolean;
   disabled?: boolean;
   onCollect?: (source: HTMLButtonElement) => void;
 }
 
-export const LearningRewardCard: React.FC<LearningRewardCardProps> = ({ reward, isCollecting = false, disabled = false, onCollect }) => {
+export const LearningRewardCard: React.FC<LearningRewardCardProps> = ({ reward, bonusUnit, isCollecting = false, disabled = false, onCollect }) => {
     return <div role="status" data-testid="learning-reward" className="learning-reward-card">
         <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3"><div className="reward-seal"><Sparkles aria-hidden="true" className="h-5 w-5" /></div>
@@ -37,6 +40,13 @@ export const LearningRewardCard: React.FC<LearningRewardCardProps> = ({ reward, 
                 {reward.totalKnowledge === 0 && ' Try another reasoning skill, a new concept, or a due review. Learning remains available.'}
             </p></HelpTip>}
         </div>
+        {bonusUnit && <div className="mt-4 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2 text-amber-950">
+            <UnitPortrait id={bonusUnit} size={56} />
+            <div>
+                <p className="text-xs font-semibold">{reward.collected ? 'Recruited' : 'Recruit when collected'}</p>
+                <p className="font-bold">{unitDefinition(bonusUnit).name} · Tier {unitDefinition(bonusUnit).tier}</p>
+            </div>
+        </div>}
         {(!reward.collected || isCollecting) && <button
             type="button"
             onClick={event => onCollect?.(event.currentTarget)}

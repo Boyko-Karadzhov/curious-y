@@ -77,7 +77,7 @@ describe('Server battle playback lifecycle', () => {
         await advance(90000);
         expect(hook.result.current.state).toEqual(snapshot.state);
         expect(commandServerKingdom).toHaveBeenCalledTimes(1);
-        expect(snapshot.state.gold).toBe(0);
+        expect(snapshot.state.gold).toBe(60);
     });
 
     it('resumes viewing position on reload, skips locally, and never replays a finished identity', async () => {

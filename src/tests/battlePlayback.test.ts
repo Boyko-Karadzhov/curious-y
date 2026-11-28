@@ -54,7 +54,7 @@ describe('Settled battles and deterministic local simulation', () => {
         const outcome = parseKingdom(JSON.stringify(settled.state)).battle!;
         expect(outcome.result).not.toBeNull();
         expect(outcome.seed).toBe(3221225472);
-        expect(settled.state.gold).toBe(0);
+        expect(settled.state.gold).toBe(outcome.paidGold);
         const original = structuredClone(outcome);
         let client = replayBattle(outcome);
         const chunks = [1, 2, 1, 9, 3, 20, 1];
@@ -63,7 +63,11 @@ describe('Settled battles and deterministic local simulation', () => {
         }
 
         // Compare before the presentation layer substitutes the trusted endpoint.
-        expect(client).toEqual(outcome);
+        expect(client).toEqual({
+            ...outcome,
+            paidGold: 0,
+            rewardCollected: false
+        });
         expect(outcome).toEqual(original);
         const playback = new BattlePlayback(outcome);
         for (let frame = 0; !playback.battle.result; frame++) {
@@ -73,7 +77,7 @@ describe('Settled battles and deterministic local simulation', () => {
         expect(playback.battle).toEqual(outcome);
     });
 
-    it('settles a victory once and collects the trusted frozen reward once', () => {
+    it('settles a victory and credits the trusted frozen reward once', () => {
         const settled = settledKingdom();
         const context = {
             ...settled,
@@ -85,11 +89,12 @@ describe('Settled battles and deterministic local simulation', () => {
         };
         expect(settled.state.battle!.result).toBe('victory');
         expect(settled.state.cleared).toBe(1);
+        expect(settled.state.gold).toBe(60);
         expect(executeKingdomCommand(context, { type: 'tick' }).state).toEqual(settled.state);
-        expect(() => executeKingdomCommand(context, {
+        expect(executeKingdomCommand(context, {
             type: 'start',
             stage: 2
-        })).toThrow(/Collect/);
+        }).state.battle?.stage).toBe(2);
         expect(() => executeKingdomCommand(context, { type: 'retreat' })).toThrow(/no active battle/);
         const command = parseKingdomCommand({
             type: 'collect-battle',
@@ -146,7 +151,11 @@ describe('Settled battles and deterministic local simulation', () => {
             id: 'battle-one',
             seed: 3221225472
         });
-        expect(advanceBattle(initial, 1800)).toEqual(settled.state.battle);
+        expect(advanceBattle(initial, 1800)).toEqual({
+            ...settled.state.battle,
+            paidGold: 0,
+            rewardCollected: false
+        });
     });
 
     it('uses frame-independent steps and interpolates only known positions', () => {

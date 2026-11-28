@@ -102,7 +102,8 @@ describe('QuestionCard Component', () => {
         };
         card.rerender(<QuestionCard {...answered} />);
         expect(confetti).toHaveBeenCalledTimes(1);
-        card.rerender(<QuestionCard {...answered} reward={{
+        expect(screen.getByRole('region', { name: 'Question result' })).toHaveFocus();
+        card.rerender(<QuestionCard {...answered} bonusUnit="catapult" reward={{
             id: 'reward-1',
             correct: true,
             topicWeights: { Physics: 1 },
@@ -110,6 +111,7 @@ describe('QuestionCard Component', () => {
             lines: [],
             collected: false
         }} />);
+        expect(within(screen.getByTestId('learning-reward')).getByText('Catapult · Tier 2')).toBeVisible();
         expect(confetti).toHaveBeenCalledTimes(1);
         card.unmount();
         render(<QuestionCard {...answered} />);

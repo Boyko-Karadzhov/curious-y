@@ -1,5 +1,5 @@
 import { CSSProperties, ReactNode, useRef, useState } from 'react';
-import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, createBattle, Kingdom, battleReward, hasBattleReward, stageLabel, unitDefinition } from '../../lib/kingdom/game';
+import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, Kingdom, battleReward, dailyTribute, hasBattleReward, stageLabel, unitDefinition } from '../../lib/kingdom/game';
 import { UnitPortrait } from '../kingdom/UnitPortrait';
 import { collectGold } from './collectResources';
 import { battleChange, battleLoadoutChanged, battleOutcome, type battleFrontline, type BattleOutcome } from '../../lib/kingdom/battleDebrief';
@@ -15,6 +15,7 @@ export type BattleCoach = {
 interface Props {
   state: Kingdom;
   battle: Battle;
+  preview: Battle;
   active: boolean;
   blocked: boolean;
   unavailable: boolean;
@@ -23,21 +24,23 @@ interface Props {
   firstArmyPrompt?: ReactNode;
   coach?: BattleCoach;
   victoryRecap?: ReactNode;
+  onFinishSession?: () => void;
 }
 
-function battleOverlay({ state, battle, active, unavailable, firstArmyPrompt }: Props) {
-    const preview = createBattle(state);
+function battleOverlay({ state, battle, preview, unavailable, firstArmyPrompt }: Props) {
     const result = state.battle?.result;
     const pendingReward = hasBattleReward(state);
+    const nextStage = stageLabel(state.cleared + 1);
+    const completedChapter = result === 'victory' && nextStage.endsWith('-1') ? stageLabel(battle.stage).split('-')[0] : undefined;
     return {
         result,
         pendingReward,
+        completedChapter,
         hasArmy: state.armySlots.some(Boolean),
-        spawnBattle: active ? battle : preview,
         onboarding: !state.battle && !unavailable ? firstArmyPrompt : null,
         reward: battleReward(result === 'victory' ? battle : preview),
-        actionLabel: pendingReward ? 'Collect' : !state.battle ? 'Start battle' : result === 'victory' ? 'Next battle' : 'Retry',
-        title: result === 'victory' ? 'Territory conquered!' : result === 'defeat' ? 'Defeat' : result === 'draw' ? 'Draw' : 'Ready for battle?'
+        actionLabel: pendingReward ? 'Collect' : !state.battle ? 'Start battle' : completedChapter ? `Start stage ${nextStage}` : result === 'victory' ? 'Next battle' : 'Retry',
+        title: completedChapter ? `Chapter ${completedChapter} complete!` : result === 'victory' ? 'Territory conquered!' : result === 'defeat' ? 'Defeat' : result === 'draw' ? 'Draw' : 'Ready for battle?'
     };
 }
 
@@ -78,11 +81,9 @@ function useBattleAction({ state, battle, blocked, perform }: Props, pendingRewa
 }
 
 export function BattleHud(props: Props) {
-    const { state, battle, active, blocked, unavailable, perform, victoryRecap } = props;
-    const { hasArmy, spawnBattle, result, pendingReward, onboarding, reward, actionLabel, title } = battleOverlay(props);
-    const { collecting, handleAction } = useBattleAction(props, pendingReward);
+    const { battle, preview, active, blocked, unavailable, perform } = props;
+    const spawnBattle = active ? battle : preview;
     const allies = active ? battle.fighters.filter(f => f.side === 'player') : [];
-    const nextStage = state.cleared + 1;
 
     return <>
         <div className="battle-health absolute inset-x-3 top-3 z-10 grid grid-cols-2 gap-3 sm:gap-20">
@@ -92,7 +93,7 @@ export function BattleHud(props: Props) {
         <div className="battle-stage absolute inset-x-3 top-[76px] z-10 flex items-center justify-between gap-2 text-xs font-bold text-white">
             <span className="rounded-lg bg-slate-950/80 px-3 py-1.5">Stage {stageLabel(battle.stage)}</span>
             {active && <span className="mr-auto rounded-lg bg-slate-950/80 px-3 py-1.5">{Math.max(0, Math.ceil(battleSeconds(battle, battle.config.maxSeconds - battle.elapsed)))}s left</span>}
-            {active && <button type="button" className="min-h-11 rounded-lg bg-slate-950/80 px-3 py-1.5 text-rose-200 hover:bg-rose-950 disabled:opacity-50" disabled={!battle.id && blocked} onClick={() => void perform({ type: 'retreat' })}>{battle.id ? 'Skip battle' : 'Retreat'}</button>}
+            {active && <button type="button" className="min-h-11 rounded-lg bg-slate-950/80 px-3 py-1.5 text-white hover:bg-slate-800 disabled:opacity-50" disabled={!battle.id && blocked} onClick={() => void perform({ type: 'retreat' })}>{battle.id ? 'Show result' : 'Retreat'}</button>}
         </div>
 
         <div className="battle-spawns absolute inset-x-0 bottom-0 z-10 flex h-20 items-center justify-center gap-2 bg-gradient-to-t from-slate-950/95 to-slate-950/65 px-2 sm:gap-4" role="group" aria-label="Unit spawns">
@@ -123,22 +124,35 @@ export function BattleHud(props: Props) {
         </div>
 
         {unavailable && active && !battle.id && <p role="status" className="absolute inset-x-3 top-28 z-20 mx-auto w-fit rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-950">Reconnecting…</p>}
-        {!active && <div className="battle-result relative z-20 flex items-center justify-center px-4 py-3">
-            <div role="dialog" aria-label={onboarding ? 'Build Recruitment Hall' : title} className={`w-full rounded-2xl border border-white/20 bg-slate-950/95 p-4 text-center text-white shadow-2xl ${onboarding ? 'max-w-sm' : 'max-w-md sm:p-5'}`}>
-                {onboarding || <>
-                    <h2 className={`text-2xl font-black ${result === 'victory' ? 'text-amber-300' : 'text-white'}`}>{title}</h2>
-                    <p className="mt-1 text-xs text-slate-300">{result === 'victory' ? `Stage ${stageLabel(battle.stage)} conquered · +10 daily tribute · Next: ${stageLabel(nextStage)}` : `Stage ${stageLabel(nextStage)}`}</p>
-                    <p data-battle-gold className="mt-2 text-sm font-bold text-amber-300">{result === 'victory' ? `+${pendingReward ? reward.totalGold : battle.paidGold ?? reward.totalGold} Gold ${pendingReward ? 'ready to collect' : 'collected'}` : `Victory reward: ${reward.totalGold} Gold`}</p>
-                    {reward.bonusGold > 0 && <p className="mt-1 text-xs text-amber-200">{reward.baseGold} base + {reward.bonusGold} Treasury ({reward.treasuryPercent}%) · fixed at battle start</p>}
-                    {pendingReward && <p role="status" className="mt-2 text-xs text-amber-100">Collect your Gold to unlock the next battle.</p>}
-                    {!hasArmy && <p className="mt-2 text-xs text-amber-200">Equip a unit below. Recruit copies at the Recruitment Hall in Castle.</p>}
-                    <BattleResultActions props={props} label={actionLabel} pendingReward={pendingReward} collecting={collecting} hasArmy={hasArmy} onAction={handleAction} />
-                    {result === 'victory' && <p className="mt-2 text-xs text-slate-300">{battleSeconds(battle, battle.elapsed)}s · {battle.playerSpawned} recruits</p>}
-                    {result === 'victory' && victoryRecap}
-                </>}
-            </div>
-        </div>}
+        {!active && <BattleResult props={props} />}
     </>;
+}
+
+function BattleResult({ props }: { props: Props }) {
+    const { state, battle, victoryRecap, onFinishSession } = props;
+    const { hasArmy, result, pendingReward, onboarding, reward, actionLabel, title, completedChapter } = battleOverlay(props);
+    const { collecting, handleAction } = useBattleAction(props, pendingReward);
+    const nextStage = state.cleared + 1;
+
+    return <div className="battle-result relative z-20 flex items-center justify-center px-4 py-3">
+        <div role="dialog" aria-label={onboarding ? 'Build Recruitment Hall' : title} className={`w-full rounded-2xl border border-white/20 bg-slate-950/95 p-4 text-center text-white shadow-2xl ${onboarding ? 'max-w-sm' : 'max-w-md sm:p-5'}`}>
+            {onboarding || <>
+                <h2 className={`text-2xl font-black ${result === 'victory' ? 'text-amber-300' : 'text-white'}`}>{title}</h2>
+                {completedChapter
+                    ? <p className="mt-2 text-sm font-bold text-white">{state.cleared} territories conquered · {dailyTribute(state.cleared, state.buildings.treasury)} daily Gold</p>
+                    : <p className="mt-1 text-xs text-slate-300">{result === 'victory' ? `Stage ${stageLabel(battle.stage)} conquered · +10 daily tribute · Next: ${stageLabel(nextStage)}` : `Stage ${stageLabel(nextStage)}`}</p>}
+                <p data-battle-gold className="mt-2 text-sm font-bold text-amber-300">{result === 'victory' ? `+${pendingReward ? reward.totalGold : battle.paidGold ?? reward.totalGold} Gold ${pendingReward ? 'ready to collect' : 'earned'}` : `Victory reward: ${reward.totalGold} Gold`}</p>
+                {reward.bonusGold > 0 && <p className="mt-1 text-xs text-amber-200">{reward.baseGold} base + {reward.bonusGold} Treasury ({reward.treasuryPercent}%) · fixed at battle start</p>}
+                {pendingReward && <p role="status" className="mt-2 text-xs text-amber-100">Collect your Gold to unlock the next battle.</p>}
+                {!hasArmy && <p className="mt-2 text-xs text-amber-200">Equip a unit below. Recruit copies at the Recruitment Hall in Castle.</p>}
+                <BattleResultActions props={props} label={actionLabel} pendingReward={pendingReward} collecting={collecting} hasArmy={hasArmy} onAction={handleAction} />
+                {result === 'victory' && <p className="mt-2 text-xs text-slate-300">{battleSeconds(battle, battle.elapsed)}s · {battle.playerSpawned} recruits</p>}
+                {completedChapter && <p className="mt-2 text-sm text-slate-300">Progress saved. Continue whenever you’re ready.</p>}
+                {completedChapter && !pendingReward && onFinishSession && <button type="button" className={secondaryAction} onClick={onFinishSession}>Finish session</button>}
+                {result === 'victory' && !completedChapter && victoryRecap}
+            </>}
+        </div>
+    </div>;
 }
 
 type ResultActionsProps = {

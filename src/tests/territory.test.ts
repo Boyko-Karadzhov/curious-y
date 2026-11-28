@@ -25,7 +25,7 @@ describe('Territory tribute', () => {
         s=applyAction(s,{type:'collect-production'},at('2026-09-20T12:00:00Z'));
         expect(s.gold).toBe(240);expect(s.tribute.paid).toBe(120);expect(dailyTribute(10,5)).toBe(110);
     });
-    it('adds conquests to collection without crediting Gold automatically', () => {
+    it('credits battle Gold automatically while keeping tribute separately collectable', () => {
         let s=newKingdom();s.buildings.barracks=1;s.units.a={
             unitId:'champion',
             investedXP:0,
@@ -36,16 +36,12 @@ describe('Territory tribute', () => {
             type:'start',
             stage:1
         },at('2026-09-08T12:00:01Z')));
-        expect(s.cleared).toBe(1);expect(s.gold).toBe(0);expect(s.tribute.claimed).toBe(false);
-        s=applyAction(s,{
-            type:'collect-battle',
-            stage:1
-        },at('2026-09-08T12:00:02Z'));
+        expect(s.cleared).toBe(1);expect(s.gold).toBe(60);expect(s.tribute.claimed).toBe(false);
         s=settleBattle(applyAction(s,{
             type:'start',
             stage:2
         },at('2026-09-08T12:00:03Z')));
-        expect(s.cleared).toBe(2);expect(s.gold).toBe(60);
+        expect(s.cleared).toBe(2);expect(s.gold).toBe(130);
         expect(availableProduction(s,'2026-09-09T12:00:00Z').gold).toBe(120);
     });
 });

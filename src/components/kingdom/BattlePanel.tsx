@@ -16,9 +16,10 @@ interface Props {
   coach?: BattleCoach;
   victoryRecap?: React.ReactNode;
   checkpoint?: React.ReactNode;
+  onFinishSession?: () => void;
 }
 
-export const BattlePanel: React.FC<Props> = ({ state, act, unavailable, onLearn, firstArmyPrompt, coach, victoryRecap, checkpoint }) => {
+export const BattlePanel: React.FC<Props> = ({ state, act, unavailable, onLearn, firstArmyPrompt, coach, victoryRecap, checkpoint, onFinishSession }) => {
     state = reconcileUnits(state);
     const [busy, setBusy] = useState(false);
     const battle = state.battle;
@@ -45,14 +46,14 @@ export const BattlePanel: React.FC<Props> = ({ state, act, unavailable, onLearn,
                     <ChapterTracker nextStage={preview.stage} />
                 </div>
                 <Battlefield battle={displayBattle} running={active && (!!battle?.id || !unavailable)}>
-                    <BattleHud state={state} battle={displayBattle} active={active} blocked={blocked} unavailable={unavailable} perform={perform} onLearn={onLearn} firstArmyPrompt={firstArmyPrompt} coach={coach} victoryRecap={victoryRecap} />
+                    <BattleHud state={state} battle={displayBattle} preview={preview} active={active} blocked={blocked} unavailable={unavailable} perform={perform} onLearn={onLearn} firstArmyPrompt={firstArmyPrompt} coach={coach} victoryRecap={victoryRecap} onFinishSession={onFinishSession} />
                 </Battlefield>
             </section>
             {checkpoint}
 
             <section id="army-preparation" tabIndex={-1} className="scroll-mt-40 rounded-2xl bg-slate-900 p-5 text-white" aria-label="Army preparation">
                 <h2 className="text-lg font-bold">Prepare your army</h2>
-                <p className="mt-1 text-sm text-slate-300">Equip up to five owned copies. Duplicate types are welcome; each slot deploys independently. At least one is required. {active ? 'Finish or skip this battle to change slots.' : `Stage ${stageLabel(preview.stage)}: ${battleSeconds(preview, preview.config.maxSeconds)}s maximum; unresolved fights end in a draw.`}</p>
+                <p className="mt-1 text-sm text-slate-300">Equip up to five owned copies. Duplicate types are welcome; each slot deploys independently. At least one is required. {active ? 'You can change slots once the battle result is shown.' : `Stage ${stageLabel(preview.stage)}: ${battleSeconds(preview, preview.config.maxSeconds)}s maximum; unresolved fights end in a draw.`}</p>
                 <p aria-label="Battle tower snapshot" className="mt-3 text-xs text-sky-200">{active ? 'Frozen at battle start' : 'Next battle towers'}: {preparation.config.towers ? TOWERS.map(t => `${t.symbol} ${t.name} ${towerLevel(preparation.config.towers!.points[t.key])}`).join(' · ') : 'Legacy battle · no tower bonuses'}</p>
                 <ArmyPreparation state={state} preparation={preparation} active={active} blocked={blocked} perform={perform} />
                 <div className="mt-4 text-sm" aria-label="Opponent scouting">

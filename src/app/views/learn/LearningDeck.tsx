@@ -7,6 +7,38 @@ import type { AppController } from '../../hooks/useAppController';
 import { goalProgress, goalTitle, nextGoalTopic } from '../../../lib/kingdom/goals';
 import { KNOWLEDGE_RESOURCES } from '../../../game/economy';
 import { equipReinforcement } from '../../../lib/kingdom/battleDebrief';
+import { siegePracticeAvailable } from '../../../../supabase/functions/_shared/campaignPractice';
+
+const catapultCopy = 'campaign-catapult';
+
+function recruitmentRewardPreview(app: AppController) {
+    const { currentPath, currentQuestion } = app.learning;
+    const goal = currentPath.kind === 'goal' ? currentPath.goal : undefined;
+    if (goal?.type !== 'building' || goal.id !== 'barracks' || goal.level !== 1) {
+        return undefined;
+    }
+
+    const state = app.kingdom.state;
+    const resource = KNOWLEDGE_RESOURCES.find(item => item.topic === currentQuestion?.topic);
+    const progress = goalProgress(state, goal);
+    const cost = resource && progress.cost[resource.name];
+    if (progress.complete || !resource || !cost) {
+        return undefined;
+    }
+
+    return `Earn ${resource.name} for the Recruitment Hall · ${Math.min(state.tokens[resource.topic], cost)}/${cost} funded`;
+}
+
+function campaignBonusUnit({ learning, kingdom: { state } }: AppController) {
+    if (learning.currentPath.kind !== 'campaign' || !learning.reward?.correct) {
+        return undefined;
+    }
+
+    const awarded = learning.reward.collected
+        ? !!state.units[catapultCopy]
+        : siegePracticeAvailable(state.cleared, state.discovered);
+    return awarded ? 'catapult' as const : undefined;
+}
 
 function nextGoalAction(app: AppController) {
     const path = app.learning.currentPath;
@@ -55,11 +87,10 @@ function afterAnswerAction(app: AppController) {
 
 function campaignAnswerAction(app: AppController) {
     const { state, act } = app.kingdom;
-    const id = 'campaign-catapult';
+    const id = catapultCopy;
     const canEquip = !!state.units[id] && !state.armySlots.includes(id) && (!state.battle || !!state.battle.result);
     return {
         label: canEquip ? 'Equip Catapult and go to Battle' : 'Back to Battle',
-        notice: state.units[id] ? 'Catapult recruited. It can join your next battle.' : undefined,
         run: async () => {
             if (!canEquip || await act({
                 type: 'army',
@@ -213,6 +244,8 @@ function ActiveQuestion({ app }: { app: AppController }) {
             {learning.currentPath.kind === 'daily' && learning.reward?.collected && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-900">Today’s example is complete. Your Castle progress is saved.</p>}
             <QuestionCard
                 reward={learning.reward}
+                rewardPreview={recruitmentRewardPreview(app)}
+                bonusUnit={campaignBonusUnit(app)}
                 isCollecting={learning.isCollecting}
                 onCollect={source => void learning.collectReward(source)}
                 collectionError={learning.collectionError}

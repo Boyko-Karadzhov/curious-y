@@ -36,7 +36,6 @@ export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
     },[id]);
     const level = state.buildings[id], count = state.recruitCount[id], cost = recruitmentCost(id);
     const availableAction = level > 0 && !blocked && !busy ? availableCastleAction(state, id) : null;
-    const odds = recruitmentOdds(level), next = level < RECRUITMENT.buildingCap ? recruitmentOdds(level+1) : null;
     const recruit = async () => {
         if (blocked || pending.current) {
             return;
@@ -54,10 +53,7 @@ export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
     };
 
     return <section aria-label="Recruitment" className="mt-4 space-y-3 border-t border-slate-300 pt-4">
-        <p className="text-sm">Recruit three units for <strong>{formatCost(cost)}</strong>. Every copy is yours to keep. Equip duplicates in separate slots or merge spare copies yourself. The first pack includes melee, ranged and swarm.</p>
-        <p className="text-sm font-bold">{count} successful recruitments · {next ? `${count % RECRUITMENT.actionsPerLevel}/10 toward level ${level+1}` : 'MAX'}</p>
-        {next && <progress className="w-full" aria-label="Building recruitment progress" value={count % RECRUITMENT.actionsPerLevel} max={RECRUITMENT.actionsPerLevel} />}
-        <table className="w-full text-left text-xs"><caption className="text-left font-bold">Tier odds per recruit · five equally likely classes after your first pack</caption><thead><tr><th>Tier</th><th>Now</th><th>{next ? `Level ${level+1}` : 'MAX'}</th></tr></thead><tbody>{odds.map((p,i) => <tr key={i}><th>{i+1}</th><td>{formatOdds(p)}</td><td>{next ? formatOdds(next[i]) : '—'}</td></tr>)}</tbody></table>
+        <p className="text-sm">{count === 0 && id === 'barracks' ? 'Your first pack includes one melee, one ranged, and one swarm unit.' : 'Recruit three units. Equip spare copies in empty slots or use them for training.'}</p>
         <button type="button" aria-description={availableAction ?? undefined} disabled={!availableAction} onClick={() => void recruit()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 font-bold text-white disabled:opacity-40">{availableAction && <AvailableActionIndicator label={availableAction} />}{busy ? 'Recruiting…' : `Recruit · ${formatCost(cost)}`}</button>
         {!canAfford(state,cost) && <p className="text-sm">Need {formatCost(missingCost(state,cost))} more. Collect Food from the Farm or trade at the Market.</p>}
         {state.battle && !state.battle.result && <p className="text-xs">Your battle uses its frozen army. New recruits and merges apply to the next battle.</p>}
@@ -68,5 +64,21 @@ export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
         </div>}
         <EquipStarterArmy state={state} blocked={blocked || busy} perform={perform} onEquipped={onEquipped} />
         <SpareUnitDecision state={state} blocked={blocked || busy} perform={perform} />
+        <RecruitmentOdds level={level} count={count} />
     </section>;
+}
+
+function RecruitmentOdds({ level, count }: {
+    level: number;
+    count: number
+}) {
+    const odds = recruitmentOdds(level);
+    const next = level < RECRUITMENT.buildingCap ? recruitmentOdds(level + 1) : null;
+    const actions = RECRUITMENT.actionsPerLevel;
+    return <details className="rounded-lg border border-slate-300 px-3 text-sm">
+        <summary className="cursor-pointer py-2 font-semibold">Recruitment odds and progress</summary>
+        <p className="text-xs font-bold">{count} recruitment {count === 1 ? 'pack' : 'packs'} · {next ? `${count % actions}/${actions} toward level ${level + 1}` : 'Max level'}</p>
+        {next && <progress className="w-full" aria-label="Building recruitment progress" value={count % actions} max={actions} />}
+        <table className="my-3 w-full text-left text-xs"><caption className="pb-2 text-left">Tier odds per recruit. After the starter pack, each class is equally likely.</caption><thead><tr><th scope="col">Tier</th><th scope="col">Now</th>{next && <th scope="col">Level {level + 1}</th>}</tr></thead><tbody>{odds.map((chance, index) => <tr key={index}><th scope="row">{index + 1}</th><td>{formatOdds(chance)}</td>{next && <td>{formatOdds(next[index])}</td>}</tr>)}</tbody></table>
+    </details>;
 }

@@ -7,17 +7,29 @@ type Point = {
 
 export function drawTeamBanner(ctx: CanvasRenderingContext2D, fighter: Fighter, { x, y }: Point, scale: number) {
     const enemy = fighter.side === 'enemy';
-    const left = x - 7 * scale;
     ctx.save();
-    ctx.translate(left, y);
+    ctx.translate(x, y);
     ctx.scale(scale, scale);
-    ctx.fillStyle = '#0b1726';
-    ctx.fillRect(-1, -1, 16, 10);
-    ctx.fillStyle = enemy ? '#fb7185' : '#38bdf8';
-    ctx.fillRect(1, 1, 12, 6);
-    ctx.fillStyle = '#0b1726';
-    ctx.fillRect(enemy ? 10 : 1, 3, 3, 2);
+    ctx.beginPath();
+    teamBannerShape(ctx, enemy);
+    ctx.fillStyle = enemy ? '#fda4af' : '#7dd3fc';
+    ctx.strokeStyle = '#0b1726';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fill();
     ctx.restore();
+}
+
+function teamBannerShape(ctx: CanvasRenderingContext2D, enemy: boolean) {
+    if (!enemy) {
+        ctx.roundRect(-11, 0, 22, 8, 4);
+        return;
+    }
+
+    ctx.moveTo(-11, 0);
+    ctx.lineTo(11, 0);
+    ctx.lineTo(0, 10);
+    ctx.closePath();
 }
 
 type DamageMark = Point & {

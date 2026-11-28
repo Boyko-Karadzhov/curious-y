@@ -289,8 +289,19 @@ export function creditGold(s: Kingdom, amount: number) {
     s.gold = safeXP(s.gold + amount); s.lifetimeGold = safeXP(s.lifetimeGold + amount);
 }
 
-function conquer(s: Kingdom, stage: number) {
-    s.cleared = Math.max(s.cleared, stage);
+function rewardVictory(state: Kingdom, battle: Battle) {
+    if (battle.rewardCollected) {
+        return;
+    }
+
+    battle.paidGold = battleReward(battle).totalGold;
+    creditGold(state, battle.paidGold);
+    battle.rewardCollected = true;
+}
+
+function recordVictory(state: Kingdom, battle: Battle) {
+    state.cleared = Math.max(state.cleared, battle.stage);
+    rewardVictory(state, battle);
 }
 
 export const treasuryPercent = (level: number) => Math.max(0, Math.min(balance.building.treasury.cap, level)) * balance.economy.treasury.goldPercentPerLevel;
@@ -1027,7 +1038,7 @@ export function settleBattle(state: Kingdom): Kingdom {
         battle
     };
     if (battle.result === 'victory') {
-        conquer(next, battle.stage);
+        recordVictory(next, battle);
     }
 
     return next;
@@ -1251,10 +1262,8 @@ function applyExistingAction(state: Kingdom, action: Exclude<Action, { type: 'co
                 return state;
             }
 
-      s.battle!.paidGold = battleReward(s.battle!).totalGold;
-      creditGold(s, s.battle!.paidGold!);
-      s.battle!.rewardCollected = true;
-      break;
+            rewardVictory(s, s.battle!);
+            break;
         }
 
         case 'tick':
@@ -1264,7 +1273,7 @@ function applyExistingAction(state: Kingdom, action: Exclude<Action, { type: 'co
 
             tickBattle(s.battle!);
             if (s.battle!.result === 'victory') {
-                conquer(s, s.battle!.stage);
+                recordVictory(s, s.battle!);
             }
 
             break;

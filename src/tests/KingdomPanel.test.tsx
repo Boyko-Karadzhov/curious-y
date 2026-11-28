@@ -5,6 +5,8 @@ import { BattlePanel } from '../components/kingdom/BattlePanel';
 import { KingdomPanel } from '../components/kingdom/KingdomPanel';
 import { applyAction, newKingdom, type Kingdom } from '../lib/kingdom/game';
 import { ResourceBar } from '../components/game/ResourceBar';
+import { unclaimLegacyVictory } from './fixtures/legacyBattle';
+import { battleImprovement } from '../lib/kingdom/battleDebrief';
 
 const ready = () => seedRoster({
     ...newKingdom(),
@@ -93,7 +95,7 @@ describe('Battle controls', () => {
         stage: 1
     });
     view.rerender(<BattlePanel {...props} state={state} />);
-    expect(screen.getByText('+60 Gold collected')).toBeInTheDocument();
+    expect(screen.getByText('+60 Gold earned')).toBeInTheDocument();
     expect(screen.queryByText(/Treasury.*fixed at battle start/)).not.toBeInTheDocument();
     });
     it.each([false, true])('animates saved Gold in expanded=%s, skips failed saves, and locks collection until the coins arrive', async expanded => {
@@ -102,7 +104,7 @@ describe('Battle controls', () => {
             stage: 1
         });
     state.battle!.enemyHp = 0;
-    state = applyAction(state, { type: 'tick' });
+    state = unclaimLegacyVictory(applyAction(state, { type: 'tick' }));
     const command = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
     let finish!: () => void;
     const finished = new Promise<void>(resolve => {
@@ -294,7 +296,7 @@ describe('Battle controls', () => {
         }));
     });
 
-    it('requires collection inside the battlefield after winning 1-10 before starting 2-1', async () => {
+    it('offers a stopping point and opens 2-1 after crediting the finale automatically', async () => {
         let state = applyAction({
             ...ready(),
             cleared: 9
@@ -305,29 +307,47 @@ describe('Battle controls', () => {
     state.battle!.enemyHp = 0;
     state = applyAction(state, { type: 'tick' });
     const act = vi.fn(async () => true);
-    const view = render(<BattlePanel state={state} act={act} unavailable={false} onLearn={vi.fn()} />);
-    const collect = within(screen.getByRole('group', { name: 'Battlefield' })).getByRole('button', { name: 'Collect' });
-    expect(screen.queryByRole('button', { name: 'Next battle' })).not.toBeInTheDocument();
+    const finish = vi.fn();
+    render(<BattlePanel state={state} act={act} unavailable={false} onLearn={vi.fn()} onFinishSession={finish} />);
+    const chapter = within(screen.getByRole('dialog', { name: 'Chapter 1 complete!' }));
+    expect(chapter.getByText('10 territories conquered · 100 daily Gold')).toBeVisible();
+    expect(chapter.getByText('+150 Gold earned')).toBeVisible();
+    expect(chapter.queryByRole('button', { name: 'Collect' })).not.toBeInTheDocument();
+    fireEvent.click(chapter.getByRole('button', { name: 'Finish session' }));
+    expect(finish).toHaveBeenCalledOnce();
     expect(act).not.toHaveBeenCalled();
-    fireEvent.click(collect);
-    await waitFor(() => expect(act).toHaveBeenCalledWith({
-        type: 'collect-battle',
-        stage: 10
-    }));
-    state = applyAction(state, {
-        type: 'collect-battle',
-        stage: 10
-    });
-    view.rerender(<BattlePanel state={state} act={act} unavailable={false} onLearn={vi.fn()} />);
-    expect(screen.getByText('Stage 1-10 conquered · +10 daily tribute · Next: 2-1')).toBeInTheDocument();
-    const next = screen.getByRole('button', { name: 'Next battle' });
-    expect(screen.getByRole('dialog', { name: 'Territory conquered!' })).toContainElement(next);
-    expect(screen.getByRole('group', { name: 'Battlefield' })).toContainElement(next);
+    const next = chapter.getByRole('button', { name: 'Start stage 2-1' });
     fireEvent.click(next);
     await waitFor(() => expect(act).toHaveBeenCalledWith({
         type: 'start',
         stage: 11
     }));
+    });
+
+    it.each(['recruit', 'equip'] as const)('prioritizes %s advice when the saved defeat has reordered stat keys', action => {
+        const state = applyAction(ready(), {
+            type: 'start',
+            stage: 1
+        });
+        state.battle!.result = 'defeat';
+        const unit = state.battle!.config.slots[0]!;
+        state.battle!.config.slots[0] = Object.fromEntries(Object.entries(unit).reverse()) as typeof unit;
+        if (action === 'recruit') {
+            state.units = { militia: state.units.militia };
+        }
+
+        const advice = battleImprovement(state);
+        expect(advice.label).toBe(action === 'recruit' ? 'Recruit reinforcements' : 'Fill 4 empty slots');
+        const improve = vi.fn();
+        render(<BattlePanel state={state} act={vi.fn()} unavailable={false} onLearn={vi.fn()} coach={{
+            ...advice,
+            improve
+        }} />);
+        const result = within(screen.getByRole('dialog', { name: 'Defeat' }));
+        const firstAction = result.getAllByRole('button')[0];
+        expect(firstAction).toHaveAccessibleName(advice.label);
+        fireEvent.click(firstAction);
+        expect(improve).toHaveBeenCalledOnce();
     });
 
     it.each(['defeat', 'draw'] as const)('retries the same unbeaten stage after %s and reload', async result => {

@@ -239,7 +239,7 @@ try {
   await assert.rejects(rpc('find_kingdom_command', a, armyRequest, 0, { type: 'army', slots: [null, null, null, null] }), /already used/); checks++;
   check(await rpc('commit_kingdom_command', a, 0, result.revision, randomUUID(), army, equipped, null), null);
 
-  // Collection shares the same atomic state write and request-id deduplication.
+  // A battle credits Gold atomically with Start and retrying its receipt cannot pay it again.
   const battleRewardOwner = randomUUID();
   await db.query('INSERT INTO auth.users(id) VALUES ($1)', [battleRewardOwner]);
   await db.query('UPDATE public.kingdom_state SET state=$2 WHERE user_id=$1', [battleRewardOwner, equipped]);
@@ -248,21 +248,21 @@ try {
   const reservation = await rpc('reserve_kingdom_command', battleRewardOwner, startId, 0, startBattle);
   const settled = executeKingdomCommand(startContext, startBattle, { requestId: startId, draws: reservation.draws });
   const startedBattle = await rpc('commit_kingdom_command', battleRewardOwner, 0, startContext.revision, startId, startBattle, settled.state, settled.battleClock);
-  const pendingGold = startedBattle.state;
-  check(pendingGold.battle.result, 'victory');
-  check(pendingGold.battle.id, startId);
-  check(pendingGold.gold, equipped.gold); // Offline income waits for collection.
-  check(pendingGold.cleared, 1);
+  const won = startedBattle.state;
+  check(won.battle.result, 'victory');
+  check(won.battle.id, startId);
+  check(won.gold, equipped.gold + 60);
+  check(won.cleared, 1);
   check((await rpc('kingdom_command_context', battleRewardOwner, 0)).battle_clock, null);
   // Simulate a lost response: its receipt recovers the same seed and endpoint.
-  check((await rpc('find_kingdom_command', battleRewardOwner, startId, 0, startBattle)).state.battle, pendingGold.battle);
+  check((await rpc('find_kingdom_command', battleRewardOwner, startId, 0, startBattle)).state, won);
   check((await rpc('commit_kingdom_command', battleRewardOwner, 0, startContext.revision, startId, startBattle, settled.state, null)).revision, startedBattle.revision);
-  check(g.advanceBattle(g.replayBattle(g.parseKingdom(JSON.stringify(pendingGold)).battle), 1800), pendingGold.battle);
+  check(g.advanceBattle(g.replayBattle(g.parseKingdom(JSON.stringify(won)).battle), 1800), { ...won.battle, paidGold: 0, rewardCollected: false });
   const rewardContext = await rpc('kingdom_command_context', battleRewardOwner, 0);
   const collectBattle = { type: 'collect-battle', stage: 1 }, collectionId = randomUUID();
-  const collectedGold = g.applyAction(pendingGold, collectBattle);
+  const collectedGold = g.applyAction(won, collectBattle);
   const collectedBattle = await rpc('commit_kingdom_command', battleRewardOwner, 0, rewardContext.revision, collectionId, collectBattle, collectedGold, null);
-  check(collectedBattle.state.gold, pendingGold.gold + 60);
+  check(collectedBattle.state.gold, won.gold);
   check((await rpc('kingdom_snapshot', battleRewardOwner)).state.battle.rewardCollected, true);
   check((await rpc('commit_kingdom_command', battleRewardOwner, 0, rewardContext.revision, collectionId, collectBattle, collectedGold, null)).revision, collectedBattle.revision);
   await assert.rejects(rpc('find_kingdom_command', battleRewardOwner, collectionId, 0, { type: 'collect-battle', stage: 2 }), /already used/); checks++;

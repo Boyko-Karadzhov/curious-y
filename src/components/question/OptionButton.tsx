@@ -37,8 +37,8 @@ export const OptionButton: React.FC<OptionButtonProps> = ({
             stateClasses = 'border-rose-500 bg-rose-50/70 text-rose-950 ring-2 ring-rose-400/30';
             badgeClasses = 'bg-rose-600 text-white border-rose-600';
         } else {
-            stateClasses = 'border-slate-200 bg-slate-50/40 text-slate-400 opacity-60';
-            badgeClasses = 'bg-slate-200 text-slate-400 border-slate-200';
+            stateClasses = 'border-slate-200 bg-slate-50 text-slate-700';
+            badgeClasses = 'bg-slate-200 text-slate-700 border-slate-200';
         }
     } else if (isSelected) {
         stateClasses = 'border-brand-500 bg-brand-50/60 text-brand-950 ring-2 ring-brand-400/30';

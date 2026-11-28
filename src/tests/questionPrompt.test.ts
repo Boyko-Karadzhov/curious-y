@@ -1,7 +1,24 @@
 import { expect, it } from 'vitest';
 import { journeyQuestionPrompt } from '../../supabase/functions/learning/questionPrompt';
 import { preparedJourney, sampleQuestion } from './fixtures/preparedJourney';
-import { validateQuestionContent, validateQuestionStructure } from '../../supabase/functions/learning/questionContent';
+import { CAMPAIGN_STEM_LIMIT, validateJourneyQuestion, validateQuestionContent, validateQuestionStructure } from '../../supabase/functions/learning/questionContent';
+import { campaignApplicationTarget } from '../../supabase/functions/_shared/campaignPractice';
+
+it('requires a concise campaign application with stated assumptions', () => {
+    const node = preparedJourney('Life').nodes[0];
+    if (node.kind !== 'concept') {
+        throw new Error('Expected a concept.');
+    }
+
+    const target = campaignApplicationTarget(node.id);
+    const prompt = journeyQuestionPrompt(node, target);
+    const longQuestion = sampleQuestion(`${'A muscle needs energy. '.repeat(16)}Why can eating help you move?`);
+    expect(prompt).toContain(`stem within ${CAMPAIGN_STEM_LIMIT} characters`);
+    expect(prompt).toContain('State any assumptions');
+    expect(validateJourneyQuestion(sampleQuestion(), [], target)).toEqual(sampleQuestion());
+    expect(() => validateJourneyQuestion(longQuestion, [], target)).toThrow('campaign application');
+    expect(validateJourneyQuestion(longQuestion, [])).toEqual(longQuestion);
+});
 
 it('targets only the selected dimension knowledge', () => {
     const node = preparedJourney('Life').nodes[0];

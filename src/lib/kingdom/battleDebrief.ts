@@ -23,8 +23,19 @@ export function battleChange(current: BattleOutcome, previous?: BattleOutcome) {
 
 export function battleLoadoutChanged(state: Kingdom, battle: Battle) {
     const next = createBattle(state, battle.stage);
-    return next.playerMaxHp !== battle.playerMaxHp || JSON.stringify(next.config.slots) !== JSON.stringify(battle.config.slots)
+    return next.playerMaxHp !== battle.playerMaxHp || serializeSlots(next.config.slots) !== serializeSlots(battle.config.slots)
         || next.config.rulesVersion !== battle.config.rulesVersion;
+}
+
+function serializeSlots(slots: Battle['config']['slots']) {
+    return JSON.stringify(slots, (_key, value: unknown) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            return value;
+        }
+
+        // PostgreSQL's JSONB representation can reorder the frozen stat keys.
+        return Object.fromEntries(Object.keys(value).sort().map(key => [key, (value as Record<string, unknown>)[key]]));
+    });
 }
 
 function furthestAlly(fighters: readonly Fighter[]) {
@@ -60,8 +71,7 @@ type Improvement = {
     label: string;
     reason: string;
     destination: 'army' | 'farm' | 'barracks' | 'collect' | 'learn' | 'roster' | 'application' | 'market';
-    copy?: string;
-    slot?: number;
+    slots?: ArmySlots;
 };
 
 function classOf(unitId: Parameters<typeof unitDefinition>[0]) {
@@ -111,12 +121,14 @@ function equipImprovement(state: Kingdom, spare: [string, Kingdom['units'][strin
         return swapAdvice(state, catapult, 'The Catapult can hit grouped defenders and deal extra damage to the Keep.');
     }
 
-    if (spare.length && state.armySlots.includes(null)) {
+    const emptySlots = state.armySlots.filter(id => id === null).length;
+    if (spare.length && emptySlots) {
+        const fillable = Math.min(spare.length, emptySlots);
         return {
-            label: 'Equip another unit',
-            reason: 'An unused recruit can fill an empty deployment slot.',
+            label: fillable === 1 ? 'Fill an empty slot' : `Fill ${fillable} empty slots`,
+            reason: 'Every filled slot deploys reinforcements automatically.',
             destination: 'army',
-            slot: state.armySlots.indexOf(null)
+            slots: fillReinforcements(state.armySlots, spare)
         };
     }
 
@@ -125,13 +137,17 @@ function equipImprovement(state: Kingdom, spare: [string, Kingdom['units'][strin
     return counter && enemy ? swapAdvice(state, counter, `${unitDefinition(counter[1].unitId).name} deals extra damage to ${unitDefinition(enemy).name}.`) : undefined;
 }
 
+function fillReinforcements(current: ArmySlots, spare: [string, Kingdom['units'][string]][]): ArmySlots {
+    const available = spare.map(([id]) => id);
+    return current.map(id => id ?? available.shift() ?? null) as ArmySlots;
+}
+
 function swapAdvice(state: Kingdom, [copy, unit]: [string, Kingdom['units'][string]], reason: string): Improvement {
     return {
         label: `Equip ${unitDefinition(unit.unitId).name}`,
         reason,
         destination: 'army',
-        copy,
-        slot: reinforcementSlot(state)
+        slots: equipReinforcement(state, copy)
     };
 }
 

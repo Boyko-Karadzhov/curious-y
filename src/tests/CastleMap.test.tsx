@@ -18,6 +18,16 @@ const props = () => ({
 });
 
 describe('Interactive Castle map', () => {
+    it('shows a tracked construction even when it is unaffordable', () => {
+        render(<KingdomPanel {...props()} state={newKingdom()} trackedBuilding="barracks" />);
+        const plot = screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' });
+        expect(plot).toHaveAccessibleDescription('Tracked goal');
+        expect(within(plot).getByText('Goal')).toBeVisible();
+        fireEvent.click(plot);
+        expect(screen.getByRole('region', { name: 'Recruitment Hall details' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: /^Build Recruitment Hall/ })).toBeDisabled();
+    });
+
     it('marks affordable Keep and building upgrades and removes markers at their level caps', () => {
         const state = {
             ...rich(),

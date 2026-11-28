@@ -87,7 +87,7 @@ describe('Trusted Castle command boundary', () => {
         }, { type: 'tick' }));
     });
 
-    it('collects only the trusted pending victory, including after offline completion', () => {
+    it('credits only the trusted victory, including after offline completion', () => {
         const c = context(); c.state.buildings.barracks = 1; c.state.units.militia={
             unitId:'militia',
             investedXP:0,
@@ -122,11 +122,7 @@ describe('Trusted Castle command boundary', () => {
             state: won.state,
             battle_clock: won.battleClock
         };
-        expect(pending.state.gold).toBe(0);
-        expect(() => executeKingdomCommand(pending, {
-            type: 'start',
-            stage: 2
-        })).toThrow(/Collect/);
+        expect(pending.state.gold).toBe(60);
         expect(() => executeKingdomCommand(pending, {
             type: 'collect-battle',
             stage: 2
@@ -196,7 +192,7 @@ describe('Trusted Castle command boundary', () => {
         }, { type: 'tick' });
         expect(split.state).toEqual(absent.state);
         expect(absent.state.battle!.elapsed).toBe(145.25);
-        expect(absent.state.gold).toBe(0);
+        expect(absent.state.gold).toBe(60);
         expect(() => executeKingdomCommand(base, {
             type: 'army',
             slots: [null, null, null, null, null]
@@ -289,12 +285,12 @@ describe('Trusted Castle command boundary', () => {
         expect(result.state.cleared).toBe(1);
         expect(result.state.battle!.elapsed).toBeLessThanOrEqual(result.state.battle!.config.maxSeconds);
         expect(result.battleClock).toBeNull();
-        expect(result.state.gold).toBe(0);
+        expect(result.state.gold).toBe(60);
         const retried = executeKingdomCommand({
             ...c,
             state: result.state,
             battle_clock: result.battleClock
         }, { type: 'tick' });
-        expect(retried.state.gold).toBe(0);
+        expect(retried.state.gold).toBe(60);
     });
 });

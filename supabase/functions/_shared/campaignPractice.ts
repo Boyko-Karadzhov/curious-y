@@ -8,9 +8,9 @@ export function campaignApplicationNode(graph: JourneyView) {
         .sort((a, b) => (b.progress.intuition?.lastSuccessAt ?? '').localeCompare(a.progress.intuition?.lastSuccessAt ?? ''))[0];
 }
 
-export const campaignApplicationTarget = (nodeId: string): JourneyTarget & { campaign: true } => ({
+export const campaignApplicationTarget = (nodeId: string) => ({
     kind: 'dimension',
     nodeId,
     dimension: 'application',
     campaign: true,
-});
+} as const satisfies JourneyTarget & { campaign: true });

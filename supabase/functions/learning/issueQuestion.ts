@@ -1,7 +1,7 @@
-import type { JourneyNode, JourneyTarget } from '../_shared/journey.ts';
+import type { JourneyNode } from '../_shared/journey.ts';
 import { rateGeneration, type LearningContext } from './learningContext.ts';
 import { journeyQuestionPrompt } from './questionPrompt.ts';
-import { questionSchema, shuffledQuestion, validateJourneyQuestion, validateQuestionStructure, type QuestionContent } from './questionContent.ts';
+import { questionSchema, shuffledQuestion, validateJourneyQuestion, validateQuestionStructure, type QuestionContent, type QuestionStep } from './questionContent.ts';
 import { structured } from './structured.ts';
 
 type Reservation = {
@@ -10,7 +10,9 @@ type Reservation = {
     lease: string;
     generation: number
 };
-async function prepareQuestion(context: LearningContext, reservation: Reservation, target: JourneyTarget): Promise<QuestionContent> {
+type QuestionTarget = QuestionStep & { nodeId: string };
+
+async function prepareQuestion(context: LearningContext, reservation: Reservation, target: QuestionTarget): Promise<QuestionContent> {
     const node = reservation.node;
     if (node.kind === 'boss') {
         if (target.kind !== 'boss') {
@@ -30,7 +32,7 @@ async function prepareQuestion(context: LearningContext, reservation: Reservatio
     return structured(await context.getKey(), prompt, questionSchema, value => validateJourneyQuestion(value, history, target), true, 'knowledge');
 }
 
-async function finishQuestion(context: LearningContext, reservation: Reservation, target: JourneyTarget) {
+async function finishQuestion(context: LearningContext, reservation: Reservation, target: QuestionTarget) {
     const question = await prepareQuestion(context, reservation, target);
     const storedEntry = reservation.node.kind === 'concept' && target.kind === 'dimension'
         ? reservation.node.dimensions[target.dimension] : undefined;
@@ -45,7 +47,7 @@ async function finishQuestion(context: LearningContext, reservation: Reservation
     return { questionRow: row };
 }
 
-export async function issueQuestion(context: LearningContext, target: JourneyTarget) {
+export async function issueQuestion(context: LearningContext, target: QuestionTarget) {
     const reservation = await context.rpc<Reservation>('begin_graph_question', {
         p_node: target.nodeId,
         p_dimension: target.kind === 'dimension' ? target.dimension : null,

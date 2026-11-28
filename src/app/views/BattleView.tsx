@@ -3,7 +3,7 @@ import { FirstBarracksPrompt } from '../../components/game/FirstBarracksPrompt';
 import { useMemo } from 'react';
 import { BUILDINGS } from '../../lib/kingdom/game';
 import type { AppController } from '../hooks/useAppController';
-import { battleFrontline, battleImprovement, equipReinforcement } from '../../lib/kingdom/battleDebrief';
+import { battleFrontline, battleImprovement } from '../../lib/kingdom/battleDebrief';
 import { CampaignApplication, ConquestCheckpoint, DailyPractice } from './CampaignSession';
 import { useCampaignDiscoveries } from '../hooks/useCampaignDiscoveries';
 import { campaignApplicationNode, campaignApplicationTarget, siegePracticeAvailable } from '../../../supabase/functions/_shared/campaignPractice';
@@ -54,9 +54,8 @@ async function followAdvice(app: AppController, advice: Advice, application?: Vi
     }
 }
 
-async function prepareArmy(app: AppController, { copy, slot }: Advice) {
-    if (copy && slot !== undefined) {
-        const slots = equipReinforcement(app.kingdom.state, copy, slot);
+async function prepareArmy(app: AppController, { slots }: Advice) {
+    if (slots) {
         await app.kingdom.act({
             type: 'army',
             slots
@@ -64,7 +63,7 @@ async function prepareArmy(app: AppController, { copy, slot }: Advice) {
         return;
     }
 
-    focusBattleEditor(slot === undefined ? 'army-preparation' : `army-square-${slot}`);
+    focusBattleEditor('army-preparation');
 }
 
 function focusBattleEditor(id: string) {
@@ -124,6 +123,7 @@ export function BattleView({ app }: { app: AppController }) {
             act={kingdom.act}
             unavailable={kingdom.unavailable}
             onLearn={() => app.learnForGoal()}
+            onFinishSession={() => app.navigation.selectTab('castle')}
             firstArmyPrompt={onboardingPrompt(app)}
             coach={frontline ? coachFor(app, frontline, learning.learningBlocked ? undefined : application) : undefined}
             victoryRecap={battle && <ConquestCheckpoint stage={battle.stage} graph={graph} concept={learning.currentQuestion?.isCorrect ? learning.currentQuestion.concept : undefined} />}

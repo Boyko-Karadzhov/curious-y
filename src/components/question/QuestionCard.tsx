@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Sparkles, ArrowRight, RefreshCw, Network, Award, Layers, CheckCircle2, Loader2 } from 'lucide-react';
 import { Question, REASONING_COMPLEXITY_INFO } from '../../types';
@@ -8,12 +8,14 @@ import { OptionButton } from './OptionButton';
 import { ExplanationCard } from './ExplanationCard';
 import { AnswerReward, LearningRewardCard } from '../game/LearningRewardCard';
 import { DIMENSIONS } from '../../../supabase/functions/_shared/journey';
+import type { UnitId } from '../../lib/kingdom/game';
 
 type CollectionControls = {
   reward?: AnswerReward | null;
   isCollecting?: boolean;
   collectionError?: string | null;
   onCollect?: (source: HTMLButtonElement) => void;
+  bonusUnit?: UnitId;
 };
 type QuestionCardProps = CollectionControls & {
   question: Question;
@@ -26,9 +28,9 @@ type QuestionCardProps = CollectionControls & {
   isLoadingNext: boolean;
   availableTopics: string[];
   onScrollToChat?: () => void;
+  rewardPreview?: string;
   goalAction?: {
       label: string;
-      notice?: string;
       run: () => void
   };
 };
@@ -38,6 +40,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     isCollecting = false,
     collectionError,
     onCollect,
+    bonusUnit,
     question,
     isAnswered,
     isExpired = false,
@@ -48,6 +51,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     isLoadingNext,
     availableTopics,
     onScrollToChat,
+    rewardPreview,
     goalAction,
 }) => {
     const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('');
@@ -58,7 +62,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         selectedOption,
         onAnswer
     });
-    const questionTitleRef = useAnswerReveal(question, isAnswered);
+    const { questionTitleRef, resultRef } = useAnswerReveal(question, isAnswered);
     const needsCollection = !!reward && (!reward.collected || isCollecting);
     const isUserCorrect = question.isCorrect ?? (selectedOption !== null && selectedOption === question.correctIndex);
     const complexityInfo = question.reasoningComplexity
@@ -66,13 +70,19 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         : undefined;
 
     const payoff = isAnswered && (
-        <section aria-label="Question payoff" className="space-y-3" aria-live="polite">
+        <section ref={resultRef} tabIndex={-1} aria-label="Question result" className="scroll-mt-48 space-y-3 outline-none sm:scroll-mt-40" aria-live="polite">
             <AnswerExplanation question={question} correct={isUserCorrect} selectedOption={selectedOption} onScrollToChat={onScrollToChat} />
-            {reward && <LearningRewardCard reward={reward} isCollecting={isCollecting} disabled={isLoadingNext} onCollect={onCollect} />}
-            {goalAction && !needsCollection && <>
-                {goalAction.notice && <p className="text-sm font-bold text-emerald-900">{goalAction.notice}</p>}
-                <button type="button" disabled={isLoadingNext} onClick={goalAction.run} className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50">{goalAction.label}</button>
-            </>}
+            {reward && <LearningRewardCard reward={reward} bonusUnit={bonusUnit} isCollecting={isCollecting} disabled={isLoadingNext} onCollect={onCollect} />}
+            {!needsCollection && <button
+                type="button"
+                onClick={goalAction?.run ?? (() => onNextQuestion(selectedTopicFilter || undefined))}
+                disabled={isLoadingNext}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+            >
+                {isLoadingNext ? <RefreshCw aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" /> : null}
+                {goalAction?.label ?? (isLoadingNext ? 'Generating…' : 'Next Question')}
+                {!isLoadingNext && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
+            </button>}
             {collectionError && <p role="alert" className="text-sm font-semibold text-rose-700">{collectionError}</p>}
         </section>
     );
@@ -124,7 +134,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                     )}
                 </div>
 
-                {/* Actions bar: Change Topic and/or Next Question */}
+                {/* Change Topic */}
                 <div className="flex items-center gap-2">
                     {onChooseTopic && !needsCollection && (
                         <button
@@ -139,26 +149,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                         </button>
                     )}
 
-                    {isAnswered && !needsCollection && !goalAction && (
-                        <button
-                            type="button"
-                            onClick={() => onNextQuestion(selectedTopicFilter || undefined)}
-                            disabled={isLoadingNext || isCollecting}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white font-semibold text-xs sm:text-sm shadow-sm transition-all duration-150 transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer bg-brand-600 hover:bg-brand-700 active:bg-brand-800"
-                        >
-                            {isLoadingNext ? (
-                                <>
-                                    <RefreshCw className="w-4 h-4 animate-spin" />
-                                    <span>Generating...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span>Next Question</span>
-                                    <ArrowRight className="w-4 h-4" />
-                                </>
-                            )}
-                        </button>
-                    )}
                 </div>
             </div>
 
@@ -183,27 +173,26 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                     <p className="text-xs sm:text-sm text-slate-500">
                         {question.graphNodeId ? 'What do you think? Make a choice, then explore the explanation.' : 'Select the most accurate reason below:'}
                     </p>
+                    {!isAnswered && rewardPreview && <p className="inline-block rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{rewardPreview}</p>}
                 </div>
 
                 {/* Options (A, B, C, D) */}
                 <div aria-busy={isChecking} className="question-options grid grid-cols-1 gap-3 sm:gap-3.5">
                     {question.options.map((optionText, idx) => (
-                        <Fragment key={idx}>
-                            <OptionButton
-                                index={idx}
-                                text={optionText}
-                                isSelected={activeOption === idx}
-                                isPending={isChecking && activeOption === idx}
-                                isRevealed={isAnswered}
-                                isCorrect={idx === question.correctIndex}
-                                disabled={isAnswered || isExpired || isChecking || isLoadingNext}
-                                onSelect={handleSelectOption}
-                            />
-                            {selectedOption === idx && payoff}
-                        </Fragment>
+                        <OptionButton
+                            key={idx}
+                            index={idx}
+                            text={optionText}
+                            isSelected={activeOption === idx}
+                            isPending={isChecking && activeOption === idx}
+                            isRevealed={isAnswered}
+                            isCorrect={idx === question.correctIndex}
+                            disabled={isAnswered || isExpired || isChecking || isLoadingNext}
+                            onSelect={handleSelectOption}
+                        />
                     ))}
-                    {selectedOption === null && payoff}
                 </div>
+                {payoff}
 
                 {isChecking && <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-brand-900 motion-safe:animate-fade-in">
                     <Loader2 aria-hidden="true" className="h-5 w-5 shrink-0 motion-safe:animate-spin" />
@@ -310,6 +299,7 @@ function useChoice({ isAnswered, isExpired, isLoadingNext, selectedOption, onAns
 
 function useAnswerReveal(question: Question, isAnswered: boolean) {
     const questionTitleRef = useRef<HTMLDivElement>(null);
+    const resultRef = useRef<HTMLElement>(null);
     // A restored result is already answered on mount. Only celebrate a live transition.
     const previousAnswer = useRef({
         id: question.id,
@@ -332,20 +322,32 @@ function useAnswerReveal(question: Question, isAnswered: boolean) {
             return;
         }
 
-        if (question.isCorrect && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-            try {
-                confetti({
-                    particleCount: 80,
-                    spread: 70,
-                    origin: { y: 0.7 },
-                    colors: ['#0e8ceb', '#10b981', '#f59e0b', '#6366f1', '#ec4899'],
-                });
-            } catch (e) {
-                console.log('Confetti error:', e);
-            }
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        resultRef.current?.focus({ preventScroll: true });
+        resultRef.current?.scrollIntoView?.({
+            block: 'start',
+            behavior: reducedMotion ? 'auto' : 'smooth'
+        });
+        if (question.isCorrect && !reducedMotion) {
+            celebrateAnswer();
         }
-
     }, [isAnswered, question.id, question.isCorrect]);
 
-    return questionTitleRef;
+    return {
+        questionTitleRef,
+        resultRef
+    };
+}
+
+function celebrateAnswer() {
+    try {
+        confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.7 },
+            colors: ['#0e8ceb', '#10b981', '#f59e0b', '#6366f1', '#ec4899'],
+        });
+    } catch (e) {
+        console.log('Confetti error:', e);
+    }
 }

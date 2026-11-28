@@ -158,7 +158,7 @@ describe('Castle progression contracts', () => {
         expect(parseKingdom(JSON.stringify(end))).toEqual(end);
     });
 
-    it('freezes Treasury through live catch-up, upgrades before collection, and retries', () => {
+    it('credits the frozen Treasury amount during live catch-up and never pays again', () => {
         const s = ready(); s.buildings.treasury = 1;
         let battle = applyAction(s, {
             type: 'start',
@@ -182,7 +182,7 @@ describe('Castle progression contracts', () => {
             type: 'collect-battle',
             stage: 1
         });
-        expect(paid.gold - upgraded.gold).toBe(60);
+        expect(paid.gold).toBe(upgraded.gold);
         expect(paid.battle!.paidGold).toBe(60);
         expect(applyAction(paid, {
             type: 'collect-battle',

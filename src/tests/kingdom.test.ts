@@ -32,11 +32,11 @@ function fight(s:Kingdom) {
 
 describe('Permanent recruitment and battle lifecycle',()=>{
     it('spawns automatically, preserves all owned recruits through victory, and collects Gold once',()=>{
-        const s=ready(), end=fight(s);expect(end.battle!.result).toBe('victory');expect(end.units).toEqual(s.units);expect(end.gold).toBe(0);
-        expect(()=>applyAction(end,{
+        const s=ready(), end=fight(s);expect(end.battle!.result).toBe('victory');expect(end.units).toEqual(s.units);expect(end.gold).toBe(60);
+        expect(applyAction(end,{
             type:'start',
             stage:2
-        })).toThrow(/Collect/);
+        }).battle?.stage).toBe(2);
         const paid=applyAction(end,{
             type:'collect-battle',
             stage:1
@@ -132,7 +132,7 @@ describe('Castle persistence',()=>{
     beforeEach(()=>{
         localStorage.clear();vi.restoreAllMocks();
     });
-    it('persists pending Gold and failed writes, then recovers the same committed collection',async()=>{
+    it('persists victory Gold through failed writes and duplicate claims',async()=>{
         const won=fight(ready());localStorage.setItem('curious_y_phase1_v1_alice',JSON.stringify(won));
         const fail=vi.spyOn(Storage.prototype,'setItem').mockImplementationOnce(()=>{
             throw new Error('quota');
