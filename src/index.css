@@ -208,7 +208,7 @@
   max-width: none;
   filter: drop-shadow(0 1px 2px #44280e);
   transform: translate(-50%, -50%) scaleX(var(--facing));
-  animation: castle-volley-flight 260ms linear forwards;
+  animation: castle-volley-flight 560ms linear forwards;
 }
 @keyframes castle-volley-flight {
   0% { left: var(--from); top: 90px; }
