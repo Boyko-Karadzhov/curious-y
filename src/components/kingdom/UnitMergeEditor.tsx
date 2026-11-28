@@ -57,7 +57,7 @@ export function UnitMergeEditor({ state, recipient, initialDonors = [], perform,
         }
     };
 
-    return <section ref={panel} tabIndex={-1} className="mt-4 scroll-mt-24 rounded-xl bg-slate-800 p-4 text-white" aria-label="Merge copies">
+    return <section ref={panel} tabIndex={-1} className="mt-4 scroll-mt-40 rounded-xl bg-slate-800 p-4 text-white" aria-label="Merge copies">
         <h3 className="font-bold">Strengthen {unitDefinition(owned.unitId).name} · Level {progress.level}</h3>
         <p className="mt-1 text-sm">{progress.current}/{progress.required} XP toward level {progress.level + 1}</p>
         <button type="button" disabled={busy || blocked || !perform} onClick={() => void run({

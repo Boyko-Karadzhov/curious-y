@@ -5,6 +5,8 @@ import { learningPayloadFailure, learningRequestFailure, missingGeminiKey } from
 import type { Action, KingdomSnapshot } from '../lib/kingdom/game';
 import { parseGoal, type ProgressionGoal } from '../lib/kingdom/goals';
 import type { JourneyView, JourneyTarget } from '../../supabase/functions/_shared/journey';
+import type { QuestionPreparation } from '../../supabase/functions/_shared/questionPreparation';
+import { prepareWithRetry } from './questionPreparation';
 
 type LearningAction =
   | { action: 'knowledge_graph' }
@@ -13,10 +15,12 @@ type LearningAction =
       topic?: string;
       targetNodeId?: string;
       generation?: number
+      prepareOnly?: true
   }
   | ({
       action: 'journey_question';
       daily?: true
+      campaign?: true
   } & JourneyTarget)
   | { action: 'key_status' }
   | {
@@ -132,25 +136,42 @@ export interface AnswerResult {
 
 export const getKnowledgeGraph = async () =>
     (await invokeLearning<{ journey: JourneyView }>({ action: 'knowledge_graph' })).journey;
-export async function practiceJourney(topic?: string, canContinue = () => true): Promise<Question> {
-    let generation: number | undefined;
-    let targetNodeId: string | undefined;
-    for (let stage = 0; stage < 4; stage++) {
-        if (!canContinue()) {
-            throw new Error('Learning preparation was cancelled.');
-        }
+type PracticeReply = {
+    question?: Question;
+    preparing?: boolean;
+    topic?: string;
+    generation?: number;
+    targetNodeId?: string;
+    progress?: QuestionPreparation;
+};
 
-        const result = await invokeLearning<{
-            question?: Question;
-            preparing?: boolean;
-            topic?: string;
-            generation?: number;
-            targetNodeId?: string
-        }>({
+type PreparationOptions = {
+    current: () => boolean;
+    report: (preparation: QuestionPreparation) => void;
+};
+
+const preparationOptions: PreparationOptions = {
+    current: () => true,
+    report: () => {}
+};
+
+export async function practiceJourney(topic?: string, options = preparationOptions): Promise<Question> {
+    let cursor: Omit<Extract<LearningAction, { action: 'journey_practice' }>, 'action'> = {
+        topic,
+        generation: undefined,
+        targetNodeId: undefined
+    };
+    options.report({
+        stage: 'tree',
+        topic
+    });
+    for (let stage = 0; stage < 4; stage++) {
+        const result = await prepareWithRetry(() => invokeLearning<PracticeReply>({
             action: 'journey_practice',
-            topic,
-            generation,
-            targetNodeId
+            ...cursor
+        }), {
+            ...options,
+            topic: cursor.topic
         });
         if (result.question) {
             return result.question;
@@ -160,21 +181,37 @@ export async function practiceJourney(topic?: string, canContinue = () => true):
             throw new Error('Could not prepare your next question. Please retry.');
         }
 
-        topic = result.topic;
-        generation = result.generation;
-        targetNodeId = result.targetNodeId;
+        if (options.current() && result.progress) {
+            options.report(result.progress);
+        }
+
+        cursor = {
+            topic: result.topic,
+            generation: result.generation,
+            targetNodeId: result.targetNodeId
+        };
     }
 
     throw new Error('Your generated learning material is saved. Continue learning to resume preparation.');
 }
 
-export const warmGoalQuestion = (topic: string, canContinue: () => boolean) => practiceJourney(topic, canContinue);
+export const prepareInitialTree = async (topic: string, current: () => boolean) =>
+    prepareWithRetry(() => invokeLearning<{ prepared: true }>({
+        action: 'journey_practice',
+        topic,
+        prepareOnly: true
+    }),
+    {
+        current,
+        topic,
+        report: preparationOptions.report
+    });
 
-export const generateJourneyQuestion = async (target: JourneyTarget) =>
-    (await invokeLearning<{ question: Question }>({
+export const generateJourneyQuestion = async (target: JourneyTarget, options = preparationOptions) =>
+    (await prepareWithRetry(() => invokeLearning<{ question: Question }>({
         action: 'journey_question',
         ...target
-    })).question;
+    }), options)).question;
 
 export const submitServerAnswer = (questionId: string, selectedIndex: number) =>
     invokeLearning<AnswerResult>({

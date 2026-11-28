@@ -83,6 +83,7 @@ function generateConcepts(key: string, question: QuestionContent): Promise<Conce
 function bossQuestionPrompt(topic: string, angle: string, subtopic: string): string {
     return `Generate ONE high-quality, thought-provoking multiple-choice question in "${topic}" starting with "Why".
 Selected subtopic: ${subtopic}. Selected ANGLE: ${angle}. Use exactly this subtopic and angle.
+The reasoning needed to answer must teach an idea central to the selected topic. An example from that topic alone does not make a question belong to it.
 ${ANSWER_RULE}`;
 }
 

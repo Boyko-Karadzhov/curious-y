@@ -55,10 +55,20 @@ function master(graph: ReturnType<typeof database>['graph'], node: JourneyNode) 
     }]));
 }
 
-const practice = (db: ReturnType<typeof database>['db'], topic?: string) => handleJourney(db, 'user', {
+const requestPractice = (db: ReturnType<typeof database>['db'], topic?: string) => handleJourney(db, 'user', {
     action: 'journey_practice',
     topic
 }, key);
+async function practice(db: ReturnType<typeof database>['db'], topic?: string) {
+    const step = await requestPractice(db, topic);
+    return 'targetNodeId' in step && step.targetNodeId ? handleJourney(db, 'user', {
+        action: 'journey_practice',
+        topic: step.topic,
+        generation: step.generation,
+        targetNodeId: step.targetNodeId
+    }, key) : step;
+}
+
 const explicit = (db: ReturnType<typeof database>['db'], nodeId = 'food-fuel') => handleJourney(db, 'user', {
     action: 'journey_question',
     nodeId

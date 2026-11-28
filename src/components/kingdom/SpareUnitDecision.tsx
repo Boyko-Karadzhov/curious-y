@@ -95,8 +95,8 @@ export function SpareUnitDecision(props: Props) {
                 {!state.armySlots.includes(suggestion.recipient) && <p className="mt-1 text-sm">This unit needs an army slot to join the next battle.</p>}
                 {spare && <p className="mt-1 text-sm">An open army slot can field another copy, with its own deployments.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={saving} className={primary} onClick={() => setReview(suggestion)}>Review training</button>
-                    {spare && <button type="button" disabled={saving} className={secondary} onClick={() => void equip(spare)}>{saving ? 'Equipping…' : `Equip ${unitDefinition(state.units[spare].unitId).name} #${copyNumber(state, spare)}`}</button>}
+                    <button type="button" disabled={saving} className={spare ? secondary : primary} onClick={() => setReview(suggestion)}>Review training</button>
+                    {spare && <button type="button" disabled={saving} className={primary} onClick={() => void equip(spare)}>{saving ? 'Equipping…' : `Equip ${unitDefinition(state.units[spare].unitId).name} #${copyNumber(state, spare)}`}</button>}
                     <button type="button" disabled={saving} className={secondary} onClick={() => defer(fingerprint ?? '')}>Keep for later</button>
                 </div>
             </>}

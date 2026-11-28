@@ -4,6 +4,8 @@ import { ATTACK_SECONDS, motionX, projectilePosition, STALE_BATTLE_SECONDS, Pose
 import { drawHealingAura, drawHealingMotes } from './healingEffect';
 import { drawEquippedUnit, drawSiegeAmmunition, loadEquipmentArtwork, EQUIPMENT_COLORS } from './equipmentArt';
 
+import { drawDamageMarks, drawTeamBanner } from './battleFeedback';
+
 const HEIGHT = 256;
 const MAX_PROJECTILES = 96;
 const HIT_FLASH_MS = 160;
@@ -339,6 +341,10 @@ export class BattleRenderer {
             ctx.fillStyle = '#182b38'; ctx.fillRect(x - 13 * scale, healthY, 26 * scale, 3);
             ctx.fillStyle = fighter.side === 'player' ? '#7dd3fc' : '#fda4af';
             ctx.fillRect(x - 13 * scale, healthY, 26 * scale * Math.max(0, fighter.hp / fighter.maxHp), 3);
+            drawTeamBanner(ctx, fighter, {
+                x,
+                y: y + 3 * scale
+            }, scale);
             // Tier pips keep reused silhouettes distinguishable without animation.
             if (this.battle!.config.rulesVersion >= 7 && 'tier' in identity) {
                 ctx.fillStyle = identity.color;
@@ -407,20 +413,13 @@ export class BattleRenderer {
             ctx.restore();
         }
 
-        // Draw feedback last so neighboring sprites and projectiles cannot cover it.
-        for (const impact of this.impacts) {
-            const progress = (now - impact.start) / DAMAGE_MS;
-            const y = this.lane(impact.unit.fighter.id) - (unitArt(impact.unit.fighter.kind).displayHeight + 14) * scale - progress * 34 * scale;
-            ctx.save();
-            ctx.globalAlpha = Math.min(1, (1 - progress) / .6);
-            ctx.font = `bold ${Math.round(16 * scale)}px sans-serif`; ctx.textAlign = 'center';
-            ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-            ctx.fillStyle = '#ff4d4d';
-            const label = `-${Math.max(1, Math.round(impact.damage))}`;
-            ctx.strokeText(label, this.screenX(impact.x), y);
-            ctx.fillText(label, this.screenX(impact.x), y);
-            ctx.restore();
-        }
+        drawDamageMarks(ctx, this.impacts.map(impact => ({
+            x: this.screenX(impact.x),
+            y: this.lane(impact.unit.fighter.id) - (unitArt(impact.unit.fighter.kind).displayHeight + 14) * scale,
+            progress: (now - impact.start) / DAMAGE_MS,
+            damage: impact.damage,
+            enemy: impact.unit.fighter.side === 'enemy',
+        })), scale);
     }
 
     dispose() {

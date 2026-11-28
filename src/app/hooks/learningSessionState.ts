@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { Question } from '../../types';
+import type { QuestionPreparation } from '../../../supabase/functions/_shared/questionPreparation';
 import type { JourneyTarget } from '../../../supabase/functions/_shared/journey';
 import type { AnswerReward } from '../../components/game/LearningRewardCard';
 import type { LearningPath } from '../../lib/kingdom/learningPath';
@@ -34,6 +35,7 @@ function useGenerationState() {
     const [errorNeedsApiKey, setErrorNeedsApiKey] = useState(false);
     const [retryTopic, setRetryTopic] = useState<string | undefined>();
     const questionRequest = useRef(0);
+    const [questionPreparation, setQuestionPreparation] = useState<QuestionPreparation>();
     return {
         isLoadingQuestion,
         setIsLoadingQuestion,
@@ -45,7 +47,9 @@ function useGenerationState() {
         setErrorNeedsApiKey,
         retryTopic,
         setRetryTopic,
-        questionRequest
+        questionRequest,
+        questionPreparation,
+        setQuestionPreparation
     };
 }
 

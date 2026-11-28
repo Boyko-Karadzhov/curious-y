@@ -33,7 +33,6 @@ export function useAppController() {
         setView: navigation.setView,
         openSettings: dialogs.openSettings,
         closeHistory: dialogs.closeHistory,
-        goal: goalPreference.loaded ? goalPreference.goal : undefined,
     });
 
     const learnForGoal = (topic?: TopicName, shortcut?: LearningShortcut) => {

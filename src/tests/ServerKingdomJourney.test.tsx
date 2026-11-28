@@ -5,7 +5,7 @@ import { startJourney } from './fixtures/journeyUI';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { practiceJourney, warmGoalQuestion, submitServerAnswer, AnswerResult, getServerKingdom, commandServerKingdom, getServerPendingReward, collectServerReward, getServerGoal, setServerGoal, GoalSnapshot, resetServerProgress } from '../services/backend';
+import { practiceJourney, prepareInitialTree, submitServerAnswer, AnswerResult, getServerKingdom, commandServerKingdom, getServerPendingReward, collectServerReward, getServerGoal, setServerGoal, GoalSnapshot, resetServerProgress } from '../services/backend';
 import * as supabaseConfig from '../lib/supabase';
 import { loadKingdom } from '../lib/kingdom/storage';
 import { useKingdom } from '../lib/kingdom/useKingdom';
@@ -38,7 +38,7 @@ vi.mock('../context/SettingsContext', () => ({ useSettings: () => preferences })
 vi.mock('../services/backend', () => ({
     generateJourneyQuestion: vi.fn(),
     practiceJourney: vi.fn(),
-    warmGoalQuestion: vi.fn().mockResolvedValue(null),
+    prepareInitialTree: vi.fn().mockResolvedValue({ prepared: true }),
     getKnowledgeGraph: vi.fn(),
     getServerJourney: vi.fn(),
     nextServerJourney: vi.fn(),
@@ -146,6 +146,7 @@ describe('Merged server learning → Phase I journey', () => {
             fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
             await waitFor(() => expect(screen.getByRole('region', { name: 'Current progression goal' })).toHaveTextContent('Build Forge'));
             vi.mocked(resetServerProgress).mockRejectedValueOnce(new Error('Offline'));
+            fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
             fireEvent.click(screen.getByRole('button', { name: 'Reset Progress' }));
             await screen.findByText('Progress could not be reset. Please retry.');
             expect(screen.getByRole('region', { name: 'Current progression goal' })).toHaveTextContent('Build Forge');
@@ -405,7 +406,7 @@ describe('Merged server learning → Phase I journey', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Learn' }));
         fireEvent.click(screen.getByRole('button', { name: 'Learn Life for Essence' }));
         await screen.findByText(question.questionText);
-        expect(practiceJourney).toHaveBeenLastCalledWith('Life');
+        expect(practiceJourney).toHaveBeenLastCalledWith('Life', expect.any(Object));
     });
 
     it('disables goal shortcuts until the pending reward check can recover', async () => {
@@ -687,17 +688,14 @@ describe('Merged server learning → Phase I journey', () => {
         });
     });
 
-    it('opens the server-issued goal question that was prepared during onboarding', async () => {
-        vi.mocked(warmGoalQuestion).mockResolvedValueOnce({
-            ...question,
-            topic: 'Life'
-        });
+    it('warms the initial trees and issues the opening question on request', async () => {
         render(<App />);
         const start = await screen.findByRole('button', { name: 'Learn Earth & Life' });
-        await waitFor(() => expect(warmGoalQuestion).toHaveBeenCalledWith('Life', expect.any(Function)));
-        fireEvent.click(start);
-        await screen.findByRole('button', { name: /It changes velocity/ });
+        await waitFor(() => expect(prepareInitialTree).toHaveBeenCalledWith('Life', expect.any(Function)));
         expect(practiceJourney).not.toHaveBeenCalled();
+        fireEvent.click(start);
+        await screen.findByText(question.questionText);
+        expect(practiceJourney).toHaveBeenCalledWith('Life', expect.any(Object));
     });
 
     it.each([
@@ -712,7 +710,7 @@ describe('Merged server learning → Phase I journey', () => {
         render(<App />);
         fireEvent.click(await screen.findByRole('button', { name: 'Learn Earth & Life' }));
         await screen.findByText(question.questionText);
-        expect(practiceJourney).toHaveBeenCalledExactlyOnceWith(topic);
+        expect(practiceJourney).toHaveBeenCalledExactlyOnceWith(topic, expect.any(Object));
         expect(screen.queryByRole('button', { name: `Choose topic ${topic}` })).not.toBeInTheDocument();
     });
 
@@ -740,7 +738,7 @@ describe('Merged server learning → Phase I journey', () => {
         }
 
         await screen.findByText(question.questionText);
-        expect(practiceJourney).toHaveBeenCalledExactlyOnceWith(topic);
+        expect(practiceJourney).toHaveBeenCalledExactlyOnceWith(topic, expect.any(Object));
         expect(screen.queryByRole('button', { name: 'Select random topic' })).not.toBeInTheDocument();
     });
 
@@ -774,7 +772,7 @@ describe('Merged server learning → Phase I journey', () => {
         expect(screen.queryByRole('button', { name: 'Open Settings' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
         await screen.findByText(question.questionText);
-        expect(practiceJourney).toHaveBeenLastCalledWith('Physics');
+        expect(practiceJourney).toHaveBeenLastCalledWith('Physics', expect.any(Object));
     });
 
     it('does not claim the key is missing when its status could not be checked', async () => {
@@ -785,7 +783,7 @@ describe('Merged server learning → Phase I journey', () => {
         expect(screen.queryByText('Add your Gemini key to get started')).not.toBeInTheDocument();
         await startJourney('Physics');
         await screen.findByText(question.questionText);
-        expect(practiceJourney).toHaveBeenCalledWith('Physics');
+        expect(practiceJourney).toHaveBeenCalledWith('Physics', expect.any(Object));
     });
 
     it('preserves the server question ID and waits for verification before awarding the local currency', async () => {
@@ -885,7 +883,7 @@ describe('Merged server learning → Phase I journey', () => {
         vi.mocked(practiceJourney).mockResolvedValueOnce(fresh);
         fireEvent.click(screen.getByRole('button', { name: 'Get a fresh question' }));
         await screen.findByText(fresh.questionText);
-        expect(practiceJourney).toHaveBeenLastCalledWith('Physics');
+        expect(practiceJourney).toHaveBeenLastCalledWith('Physics', expect.any(Object));
         expect(screen.queryByText('Ready for a fresh question?')).not.toBeInTheDocument();
         vi.mocked(submitServerAnswer).mockResolvedValueOnce({
             ...answered,

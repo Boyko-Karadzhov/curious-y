@@ -33,7 +33,8 @@ export async function collectResources(source: HTMLElement, lines: RewardLine[])
 async function flyResource(source: HTMLElement, topic: string) {
     const resource = KNOWLEDGE_RESOURCES.find(item => item.topic === topic);
     const target = Array.from(document.querySelectorAll<HTMLElement>('[data-resource-topic]'))
-        .find(element => element.dataset.resourceTopic === topic);
+        .find(element => element.dataset.resourceTopic === topic && !element.closest('details:not([open])')
+            && getComputedStyle(element.parentElement!).display !== 'none');
     if (!resource || !target) {
         return;
     }
@@ -61,10 +62,6 @@ async function flyParticles(source: HTMLElement, target: HTMLElement, symbol: st
         return;
     }
 
-    target.scrollIntoView?.({
-        behavior: 'instant',
-        block: 'nearest'
-    });
     const from = source.getBoundingClientRect();
     const to = target.getBoundingClientRect();
     const x = Math.max(24, Math.min(window.innerWidth - 24, from.left + from.width / 2));

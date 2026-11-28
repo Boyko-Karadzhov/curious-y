@@ -6,6 +6,7 @@ import { QuestionGeneration } from '../../../components/question/QuestionGenerat
 import type { AppController } from '../../hooks/useAppController';
 import { goalProgress, goalTitle, nextGoalTopic } from '../../../lib/kingdom/goals';
 import { KNOWLEDGE_RESOURCES } from '../../../game/economy';
+import { equipReinforcement } from '../../../lib/kingdom/battleDebrief';
 
 function nextGoalAction(app: AppController) {
     const path = app.learning.currentPath;
@@ -42,10 +43,32 @@ function nextGoalAction(app: AppController) {
 }
 
 function afterAnswerAction(app: AppController) {
+    if (app.learning.currentPath.kind === 'campaign' && app.learning.reward?.collected) {
+        return campaignAnswerAction(app);
+    }
+
     return nextGoalAction(app) ?? (app.learning.currentPath.kind === 'daily' && app.learning.reward?.collected ? {
         label: 'Back to Battle',
         run: () => app.navigation.openBattle()
     } : undefined);
+}
+
+function campaignAnswerAction(app: AppController) {
+    const { state, act } = app.kingdom;
+    const id = 'campaign-catapult';
+    const canEquip = !!state.units[id] && !state.armySlots.includes(id) && (!state.battle || !!state.battle.result);
+    return {
+        label: canEquip ? 'Equip Catapult and go to Battle' : 'Back to Battle',
+        notice: state.units[id] ? 'Catapult recruited. It can join your next battle.' : undefined,
+        run: async () => {
+            if (!canEquip || await act({
+                type: 'army',
+                slots: equipReinforcement(state, id)
+            })) {
+                app.navigation.openBattle();
+            }
+        },
+    };
 }
 
 function ApiKeyBanner({ app }: { app: AppController }) {
@@ -291,7 +314,7 @@ function completedStage(app: AppController) {
 function activeStage(app: AppController, userId: string) {
     const { auth, learning } = app;
     if (learning.isLoadingQuestion) {
-        return <QuestionGeneration topic={learning.pendingTopic} isDemo={auth.isDemoUser} />;
+        return <QuestionGeneration topic={learning.pendingTopic} isDemo={auth.isDemoUser} progress={learning.questionPreparation} />;
     }
 
     const completed = completedStage(app);
@@ -339,7 +362,7 @@ function LearningStage({ app }: { app: AppController }) {
 
 export function LearningDeck({ app }: { app: AppController }) {
     return (
-        <div id="learning-deck" tabIndex={-1} className="min-w-0 space-y-6 order-first w-full">
+        <div id="learning-deck" tabIndex={-1} className="scroll-mt-40 min-w-0 space-y-6 order-first w-full">
             <ApiKeyBanner app={app} />
             <LearningErrorAlert app={app} />
             <LearningStage app={app} />

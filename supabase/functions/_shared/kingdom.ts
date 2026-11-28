@@ -7,6 +7,7 @@ export * from './units.ts';
 export * from './recruitment.ts';
 import { RECRUITMENT, type UnitFamily, type Recruits, type RecruitingBuilding, isRecruitingBuilding, recruitmentLevel, rollRecruit, recruitLevel, trainingMultiplier, safeXP, innateXP } from './recruitment.ts';
 import { applyTowerModifiers, emptyTowers, TOWER_RULE, type TowerProgress } from './towers.ts';
+import { siegePracticeAvailable } from './campaignPractice.ts';
 import { createLearningReward, KNOWLEDGE_RESOURCES, type KnowledgeResourceName, type LearningReward } from './resources.ts';
 import { collectProduction, storeMetalBeforeUpgrade, utcDay } from './production.ts';
 import { trade, type TradeResource } from './trade.ts';
@@ -116,11 +117,17 @@ export const BATTLE_RULES = {
         fieldLimit: ARMY_LIMIT,
         tempo: balance.battle.tempo
     },
+    15: {
+        maxSeconds: balance.battle.currentMaxSeconds,
+        stepSeconds: balance.battle.stepSeconds,
+        fieldLimit: ARMY_LIMIT,
+        tempo: balance.battle.tempo
+    },
 } as const;
 export type RulesVersion = keyof typeof BATTLE_RULES;
 export const CURRENT_RULES: RulesVersion = balance.battle.currentRules as RulesVersion;
 const spawnTimeMultiplier = (version: RulesVersion, side: 'player' | 'enemy' = 'player') =>
-    version >= CURRENT_RULES && side === 'player' ? balance.battle.playerSpawnMultiplier : version >= 11 ? balance.battle.enemySpawnMultiplier : 1;
+    version >= 14 && side === 'player' ? balance.battle.playerSpawnMultiplier : version >= 11 ? balance.battle.enemySpawnMultiplier : 1;
 // Advance the entire fixed-step simulation together: movement, attacks, healing,
 // recruitment and status expiry. Old snapshots keep their original wall clock. Fivefold speed gives an exact
 // 50ms wall step, so serialized millisecond timestamps never lose fractions.
@@ -228,7 +235,7 @@ export const DOCTRINES = [
         id: 'shield-wall',
         name: 'Shield wall',
         level: balance.doctrine.shieldWallLevel,
-        description: `+${balance.doctrine.shieldWallArmor * 100} percentage points of armor; ${(1 - balance.doctrine.shieldWallSpeed) * 100}% slower movement.`
+        description: `+${balance.doctrine.shieldWallArmor * 100} percentage points of armor; ${Math.round((1 - balance.doctrine.shieldWallSpeed) * 100)}% slower movement.`
     },
     {
         id: 'rapid-reserves',
@@ -464,6 +471,7 @@ export type Action =
       id: string;
       topic: string;
       correct: boolean;
+      application?: boolean;
       reward?: LearningReward
   }
   | {
@@ -990,7 +998,7 @@ export function replayBattle(battle: Battle): Battle {
 /** Shared by server settlement and client playback; no wall clock or I/O.
  * Combat currently makes no random choices. Any future randomness must use the
  * persisted seed and a deterministic draw order, never Math.random(). */
-export function advanceBattle(battle: Battle, steps = 1): Battle {
+export function advanceBattle(battle: Battle, steps = 1, observe?: (battle: Readonly<Battle>) => void): Battle {
     requireRule(Number.isSafeInteger(steps) && steps >= 0, 'Invalid simulation steps.');
     if (battle.result || !steps) {
         return battle;
@@ -1000,6 +1008,7 @@ export function advanceBattle(battle: Battle, steps = 1): Battle {
     const limit = Math.ceil((next.config.maxSeconds - next.elapsed) / next.config.stepSeconds);
     for (let i = 0; i < Math.min(steps, limit) && !next.result; i++) {
         tickBattle(next);
+        observe?.(next);
     }
 
     return next;
@@ -1063,6 +1072,40 @@ function upgradeBuilding(state: Kingdom, id: BuildingId, now: string) {
     state.buildings[id]++;
 }
 
+function grantCampaignCatapult(state: Kingdom, action: Extract<Action, { type: 'answer' }>) {
+    if (action.correct && action.application && siegePracticeAvailable(state.cleared, state.discovered)) {
+        state.units['campaign-catapult'] = {
+            unitId: 'catapult',
+            investedXP: 0,
+            locked: false
+        };
+        state.discovered.push('catapult');
+    }
+}
+
+function applyDemoReward(s: Kingdom, action: Extract<Action, { type: 'answer' }>) {
+    requireRule(!!action.id && TOPICS.includes(action.topic as TopicName), 'This question needs a supported topic before it can earn resources.');
+    if (s.rewarded.includes(action.id)) {
+        return false;
+    }
+
+    // The optional fallback supports old Demo commands only. Live commands reject answer.
+    const reward = action.reward ?? createLearningReward(action.id, action.correct, null, action.topic);
+    requireRule(reward.id === action.id && Number.isSafeInteger(reward.totalKnowledge) && reward.totalKnowledge >= 0
+&& reward.lines.every(line => KNOWLEDGE_RESOURCES.some(r => r.key === line.key)
+  && Number.isSafeInteger(line.amount) && line.amount > 0)
+&& new Set(reward.lines.map(line => line.key)).size === reward.lines.length
+&& reward.lines.reduce((sum, line) => sum + line.amount, 0) === reward.totalKnowledge,
+    'Invalid reward breakdown.');
+    for (const line of reward.lines) {
+        s.tokens[KNOWLEDGE_RESOURCES.find(r => r.key === line.key)!.topic] += line.amount;
+    }
+
+    grantCampaignCatapult(s, action);
+    s.rewarded.push(action.id);
+    return true;
+}
+
 function applyExistingAction(state: Kingdom, action: Exclude<Action, { type: 'collect-production' | 'trade' }>, entropy?: ActionEntropy): Kingdom {
     const s = reconcileUnits(structuredClone(state));
     if (action.type !== 'tick') {
@@ -1070,27 +1113,12 @@ function applyExistingAction(state: Kingdom, action: Exclude<Action, { type: 'co
     }
 
     switch (action.type) {
-        case 'answer': {
-            requireRule(!!action.id && TOPICS.includes(action.topic as TopicName), 'This question needs a supported topic before it can earn resources.');
-            if (s.rewarded.includes(action.id)) {
+        case 'answer':
+            if (!applyDemoReward(s, action)) {
                 return state;
             }
 
-            // The optional fallback supports old Demo commands only. Live commands reject answer.
-            const reward = action.reward ?? createLearningReward(action.id, action.correct, null, action.topic);
-            requireRule(reward.id === action.id && Number.isSafeInteger(reward.totalKnowledge) && reward.totalKnowledge >= 0
-        && reward.lines.every(line => KNOWLEDGE_RESOURCES.some(r => r.key === line.key)
-          && Number.isSafeInteger(line.amount) && line.amount > 0)
-        && new Set(reward.lines.map(line => line.key)).size === reward.lines.length
-        && reward.lines.reduce((sum, line) => sum + line.amount, 0) === reward.totalKnowledge,
-            'Invalid reward breakdown.');
-            for (const line of reward.lines) {
-                s.tokens[KNOWLEDGE_RESOURCES.find(r => r.key === line.key)!.topic] += line.amount;
-            }
-
-            s.rewarded.push(action.id);
             break;
-        }
 
         case 'recruit': {
             requireRule(isRecruitingBuilding(action.id) && s.buildings[action.id] > 0, 'Construct this building first.');
@@ -1452,12 +1480,18 @@ export const campaignCastleHp = (stage: number) => {
     return (balance.campaign.enemyCastleBaseHp + encounter * balance.campaign.enemyCastleHpPerEncounter) * balance.campaign.enemyCastleChapterMultiplier ** Math.min(chapter, balance.campaign.enemyCastleChapterCap) * (1 + Math.max(0, chapter - balance.campaign.enemyCastleChapterCap) * balance.campaign.enemyCastleLateGrowth);
 };
 
+function enemyPower(stage: number, rulesVersion: RulesVersion) {
+    if (rulesVersion >= 15 && stage <= balance.campaign.firstChapterEnemyPower.length) {
+        return balance.campaign.firstChapterEnemyPower[stage - 1];
+    }
+
+    return rulesVersion >= 14 && stage > 1 ? balance.campaign.enemyPowerAfterFirstStage : 1;
+}
+
 function campaignEnemy(stage: number, rulesVersion: RulesVersion): BattleConfiguration['enemy'] {
     const chapter = Math.floor((stage - 1) / balance.campaign.stagesPerChapter), encounter = (stage - 1) % balance.campaign.stagesPerChapter;
     const tier = rulesVersion >= 7 ? 1 + Math.min(chapter, balance.campaign.enemyCastleChapterCap) + encounter * balance.campaign.enemyTierPerEncounter : 1 + chapter * 1.1 + encounter * balance.campaign.enemyTierPerEncounter;
-    // Keep 1-1 welcoming. From 1-2, stronger individuals resist five-slot starter
-    // armies without adding more enemies to the field. See early-battle-balance.json.
-    const power = rulesVersion >= CURRENT_RULES && stage > 1 ? balance.campaign.enemyPowerAfterFirstStage : 1;
+    const power = enemyPower(stage, rulesVersion);
     return {
         units: enemyComposition(stage).map(id => {
             const unit = unitStats(id, tier, rulesVersion, NO_BATTLE_MODIFIERS, initialUnitProgress(), 'enemy');

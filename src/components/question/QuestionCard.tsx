@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Sparkles, ArrowRight, RefreshCw, Network, Award, Layers, CheckCircle2, Loader2 } from 'lucide-react';
 import { Question, REASONING_COMPLEXITY_INFO } from '../../types';
@@ -28,6 +28,7 @@ type QuestionCardProps = CollectionControls & {
   onScrollToChat?: () => void;
   goalAction?: {
       label: string;
+      notice?: string;
       run: () => void
   };
 };
@@ -57,12 +58,24 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         selectedOption,
         onAnswer
     });
-    const { explanationRef, questionTitleRef } = useAnswerReveal(question, isAnswered);
+    const questionTitleRef = useAnswerReveal(question, isAnswered);
     const needsCollection = !!reward && (!reward.collected || isCollecting);
     const isUserCorrect = question.isCorrect ?? (selectedOption !== null && selectedOption === question.correctIndex);
     const complexityInfo = question.reasoningComplexity
         ? REASONING_COMPLEXITY_INFO[question.reasoningComplexity]
         : undefined;
+
+    const payoff = isAnswered && (
+        <section aria-label="Question payoff" className="space-y-3" aria-live="polite">
+            <AnswerExplanation question={question} correct={isUserCorrect} selectedOption={selectedOption} onScrollToChat={onScrollToChat} />
+            {reward && <LearningRewardCard reward={reward} isCollecting={isCollecting} disabled={isLoadingNext} onCollect={onCollect} />}
+            {goalAction && !needsCollection && <>
+                {goalAction.notice && <p className="text-sm font-bold text-emerald-900">{goalAction.notice}</p>}
+                <button type="button" disabled={isLoadingNext} onClick={goalAction.run} className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50">{goalAction.label}</button>
+            </>}
+            {collectionError && <p role="alert" className="text-sm font-semibold text-rose-700">{collectionError}</p>}
+        </section>
+    );
 
     return (
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden transition-all duration-300">
@@ -151,12 +164,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
             {/* Question Body */}
             <div className="p-6 sm:p-8 space-y-6">
-                {isAnswered && <section ref={explanationRef} aria-label="Question payoff" className="space-y-3 scroll-mt-24">
-                    <AnswerExplanation question={question} correct={isUserCorrect} selectedOption={selectedOption} onScrollToChat={onScrollToChat} />
-                    {reward && <LearningRewardCard reward={reward} isCollecting={isCollecting} disabled={isLoadingNext} onCollect={onCollect} />}
-                    {goalAction && !needsCollection && <button type="button" disabled={isLoadingNext} onClick={goalAction.run} className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50">{goalAction.label}</button>}
-                </section>}
-                {collectionError && <p role="alert" className="text-sm font-semibold text-rose-700">{collectionError}</p>}
                 {/* Boss Question Banner */}
                 {question.isBossQuestion && (
                     <div className="p-3.5 bg-gradient-to-r from-purple-50 via-indigo-50 to-brand-50 border border-purple-200/90 rounded-2xl flex items-start gap-2.5 text-xs sm:text-sm text-purple-950 shadow-2xs">
@@ -181,18 +188,21 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 {/* Options (A, B, C, D) */}
                 <div aria-busy={isChecking} className="question-options grid grid-cols-1 gap-3 sm:gap-3.5">
                     {question.options.map((optionText, idx) => (
-                        <OptionButton
-                            key={idx}
-                            index={idx}
-                            text={optionText}
-                            isSelected={activeOption === idx}
-                            isPending={isChecking && activeOption === idx}
-                            isRevealed={isAnswered}
-                            isCorrect={idx === question.correctIndex}
-                            disabled={isAnswered || isExpired || isChecking || isLoadingNext}
-                            onSelect={handleSelectOption}
-                        />
+                        <Fragment key={idx}>
+                            <OptionButton
+                                index={idx}
+                                text={optionText}
+                                isSelected={activeOption === idx}
+                                isPending={isChecking && activeOption === idx}
+                                isRevealed={isAnswered}
+                                isCorrect={idx === question.correctIndex}
+                                disabled={isAnswered || isExpired || isChecking || isLoadingNext}
+                                onSelect={handleSelectOption}
+                            />
+                            {selectedOption === idx && payoff}
+                        </Fragment>
                     ))}
+                    {selectedOption === null && payoff}
                 </div>
 
                 {isChecking && <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-brand-900 motion-safe:animate-fade-in">
@@ -299,7 +309,6 @@ function useChoice({ isAnswered, isExpired, isLoadingNext, selectedOption, onAns
 }
 
 function useAnswerReveal(question: Question, isAnswered: boolean) {
-    const explanationRef = useRef<HTMLDivElement>(null);
     const questionTitleRef = useRef<HTMLDivElement>(null);
     // A restored result is already answered on mount. Only celebrate a live transition.
     const previousAnswer = useRef({
@@ -336,17 +345,7 @@ function useAnswerReveal(question: Question, isAnswered: boolean) {
             }
         }
 
-        const scrollTimer = window.setTimeout(() => {
-            explanationRef.current?.scrollIntoView?.({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }, 120);
-        return () => window.clearTimeout(scrollTimer);
     }, [isAnswered, question.id, question.isCorrect]);
 
-    return {
-        explanationRef,
-        questionTitleRef
-    };
+    return questionTitleRef;
 }

@@ -1,4 +1,4 @@
-import type { JourneyNode, LearningGraph } from '../_shared/journey.ts';
+import { prerequisitesMastered, type JourneyNode, type LearningGraph } from '../_shared/journey.ts';
 import { createBoss, expandNode, type CurriculumExpansion } from './curriculum.ts';
 import { rateGeneration, type LearningContext } from './learningContext.ts';
 
@@ -20,16 +20,33 @@ export async function expandCurriculum(context: LearningContext, graph: Learning
 }
 
 async function prepareStage(context: LearningContext, reservation: ExpansionLease, topic: string, targetId?: string) {
+    const target = reservation.graph.nodes.find(node => node.id === targetId);
+    if (target?.expanded || !target && reservation.graph.nodes.some(node =>
+        node.kind === 'boss' && node.topic === topic && !reservation.graph.progress[node.id]?.boss?.successes)) {
+        return expansionProgress(reservation, topic, [], target);
+    }
+
     await rateGeneration(context.rpc, true);
     const key = await context.getKey();
-    const target = reservation.graph.nodes.find(node => node.id === targetId);
     const expansion = target ? await expandNode(key, target, reservation.graph)
         : await createBoss(key, topic, reservation.graph);
     await saveExpansion(context, reservation, topic, expansion);
+    return expansionProgress(reservation, topic, expansion.nodes, target);
+}
+
+function expansionProgress(reservation: ExpansionLease, topic: string, nodes: JourneyNode[], target?: JourneyNode) {
+    const graph = reservation.graph;
+    const terms = target ? [target.title] : nodes.filter(node => node.kind === 'concept' &&
+        prerequisitesMastered(node, [...nodes, ...graph.nodes], graph.progress)).slice(0, 6).map(node => node.title);
     return {
         preparing: true as const,
         topic,
-        generation: reservation.graph.generation,
+        generation: graph.generation,
+        progress: {
+            stage: target ? 'question' as const : 'terms' as const,
+            terms,
+            topic
+        },
         ...(target ? { targetNodeId: target.id } : {})
     };
 }

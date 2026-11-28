@@ -1,9 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { LoaderCircle, Sparkles } from 'lucide-react';
+import type { QuestionPreparation } from '../../../supabase/functions/_shared/questionPreparation';
 
-export function QuestionGeneration({ topic, isDemo }: {
+const stageMessage: Record<QuestionPreparation['stage'], string> = {
+    tree: 'Finding the ideas behind your question',
+    terms: 'Developing the concepts',
+    question: 'Writing and checking your question',
+    waiting: 'Waiting for preparation already in progress',
+    retrying: 'Retrying this step',
+};
+
+export function QuestionGeneration({ topic, isDemo, progress }: {
     topic: string | null;
-    isDemo: boolean
+    isDemo: boolean;
+    progress?: QuestionPreparation
 }) {
     const [takingLonger, setTakingLonger] = useState(false);
     const stageRef = useRef<HTMLDivElement>(null);
@@ -20,27 +30,19 @@ export function QuestionGeneration({ topic, isDemo }: {
     }, []);
 
     return (
-        <div ref={stageRef} tabIndex={-1} role="status" aria-live="polite" aria-label="Preparing your next question" className="question-forge scroll-mt-24">
-            <div className="question-forge__topline" aria-hidden="true"><Sparkles size={14} /><span>THE QUESTION FORGE</span><span className="question-forge__live" /></div>
-            <div className="question-forge__cosmos" aria-hidden="true">
-                <div className="question-forge__halo" />
-                <div className="question-forge__orbit question-forge__orbit--outer"><i /><i /></div>
-                <div className="question-forge__orbit question-forge__orbit--inner"><i /><i /></div>
-                <div className="question-forge__core"><span>?</span></div>
-                {Array.from({ length: 12 }, (_, i) => <span key={i} className="question-forge__spark" style={{
-                    '--angle': `${i * 30}deg`,
-                    '--delay': `${i * -0.3}s`
-                } as React.CSSProperties} />)}
-                <span className="question-forge__glyph question-forge__glyph--one">why</span>
-                <span className="question-forge__glyph question-forge__glyph--two">what if</span>
-                <span className="question-forge__glyph question-forge__glyph--three">how</span>
-            </div>
-            <div className="question-forge__copy">
-                <p className="question-forge__eyebrow">{topic || 'A little of the unexpected'}</p>
-                <h2>A new spark of curiosity.</h2>
-                <p>{takingLonger ? 'Great questions take a little thought. Still working on yours…' : isDemo ? 'Choosing your next discovery…' : 'Crafting a question to make you think…'}</p>
-            </div>
-            <div className="question-forge__footer" aria-hidden="true"><span /><Sparkles size={13} /><span /></div>
+        <div ref={stageRef} tabIndex={-1} role="status" aria-live="polite" aria-label="Preparing your next question" className="scroll-mt-40 rounded-3xl border border-sky-400/20 bg-slate-900 p-6 text-slate-100 sm:p-8">
+            <p className="flex items-center gap-2 text-sm font-bold text-amber-200"><Sparkles size={16} aria-hidden="true" />{progress?.topic ?? topic ?? 'Learn'}</p>
+            <h2 className="mt-3 font-display text-2xl font-bold">Preparing your question</h2>
+            <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-sky-200">
+                <LoaderCircle className="shrink-0 motion-safe:animate-spin" size={17} aria-hidden="true" />
+                {isDemo ? 'Choosing your next discovery' : stageMessage[progress?.stage ?? 'tree']}
+                {progress?.stage === 'terms' && progress.focus ? ` · ${progress.focus}` : ''}
+            </p>
+            {!!progress?.terms?.length && <div className="mt-5 border-t border-slate-700 pt-4">
+                <p className="text-sm font-bold">Concepts in this discovery</p>
+                <ul className="mt-2 flex flex-wrap gap-2">{progress.terms.map(term => <li key={term} className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-sky-100">{term}</li>)}</ul>
+            </div>}
+            {takingLonger && !isDemo && <p className="mt-4 text-sm text-slate-300">You can visit your Castle or Battle while this continues.</p>}
         </div>
     );
 }

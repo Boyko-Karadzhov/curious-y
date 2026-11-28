@@ -7,6 +7,7 @@ import { answerQuestion, collectReward, deleteQuestion, pendingReward, resetProg
 import { chat } from './actions/chat.ts';
 import { journey } from './actions/journeys.ts';
 import { InvalidLearningMaterial } from './structured.ts';
+import { generationInProgress } from '../_shared/questionPreparation.ts';
 
 type ActionHandler = (context: ActionContext) => Promise<unknown>;
 
@@ -113,6 +114,10 @@ async function handlePost(request: Request, dependencies: Dependencies) {
 function errorResponse(error: unknown) {
     if (error instanceof HttpError) {
         return jsonResponse({ error: error.message }, error.status);
+    }
+
+    if (error instanceof Error && generationInProgress(error)) {
+        return jsonResponse({ error: error.message }, 409);
     }
 
     console.error(error);

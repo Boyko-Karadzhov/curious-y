@@ -7,7 +7,6 @@ import {
     User,
     Smartphone,
     Network,
-    RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { InstallAppModal } from '../common/InstallAppModal';
@@ -22,7 +21,6 @@ interface NavbarProps {
   onOpenHistory: () => void;
   onOpenConcepts?: () => void;
   onGoHome?: () => void;
-  onResetProgress?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -30,7 +28,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     onOpenHistory,
     onOpenConcepts,
     onGoHome,
-    onResetProgress,
 }) => {
     const { user, signOut, isDemoUser } = useAuth();
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -74,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Learner';
 
     return (
-        <header className="app-navbar sticky top-0 z-30 bg-[#0b1b2b]/95 backdrop-blur-xl border-b border-white/10 shadow-xl">
+        <header className="app-navbar relative z-20 bg-[#0b1b2b]/95 backdrop-blur-xl border-b border-white/10 shadow-xl">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 {/* Brand Logo */}
                 <button
@@ -156,20 +153,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <SettingsIcon className="w-4 h-4 text-slate-300" />
                         <span className="hidden sm:inline">Settings</span>
                     </button>
-
-                    {/* Reset Progress Button */}
-                    {onResetProgress && (
-                        <button
-                            type="button"
-                            onClick={onResetProgress}
-                            className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 bg-rose-400/5 hover:bg-rose-400/10 border border-rose-300/10 transition-all cursor-pointer"
-                            title="Reset all learning progress"
-                            aria-label="Reset Progress"
-                        >
-                            <RotateCcw className="w-4 h-4 text-rose-600" />
-                            <span className="hidden sm:inline">Reset Progress</span>
-                        </button>
-                    )}
 
                     {/* User Profile Menu */}
                     {user && (
@@ -268,20 +251,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                                                 >
                                                     <Smartphone className="w-4 h-4 text-brand-600" />
                                                     <span>Install Mobile App</span>
-                                                </button>
-                                            )}
-
-                                            {onResetProgress && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setProfileDropdownOpen(false);
-                                                        onResetProgress();
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                                                >
-                                                    <RotateCcw className="w-4 h-4 text-rose-600" />
-                                                    <span>Reset Progress</span>
                                                 </button>
                                             )}
 

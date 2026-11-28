@@ -41,7 +41,7 @@ function roster(): Kingdom {
 describe('Unit collection actions', () => {
     it('marks one copy per unequipped type and equipped merge recipients while sorting equipped first', () => {
         const state = roster();
-        render(<><AppViewNavigation view="castle" state={state} unavailable={false} isDemoUser castleActionAvailable={false} onViewChange={vi.fn()} /><UnitRoster state={state} /></>);
+        render(<><AppViewNavigation view="castle" state={state} unavailable={false} castleActionAvailable={false} onViewChange={vi.fn()} /><UnitRoster state={state} /></>);
         const cards = within(screen.getByRole('group', { name: 'Owned copies' })).getAllByRole('button');
         expect(cards.map(card => card.querySelector('strong')?.textContent)).toEqual([
             'Militia · #4', 'Militia · #2', 'Slinger · #1', 'Slinger · #5', 'Spearman · #3',
@@ -60,11 +60,11 @@ describe('Unit collection actions', () => {
             investedXP: 0,
             locked: false
         };
-        const view = render(<><AppViewNavigation view="castle" state={state} unavailable={false} isDemoUser castleActionAvailable={false} onViewChange={vi.fn()} /><UnitRoster state={state} /></>);
+        const view = render(<><AppViewNavigation view="castle" state={state} unavailable={false} castleActionAvailable={false} onViewChange={vi.fn()} /><UnitRoster state={state} /></>);
         expect(screen.getByRole('button', { name: 'Battle' })).toHaveAttribute('aria-description', 'Unit collection actions available');
         expect(within(screen.getByRole('group', { name: 'Owned copies' })).getAllByRole('button').filter(card => card.getAttribute('aria-description') === 'Merge a spare copy')).toHaveLength(3);
         state.units.thirdMilitia.locked = true;
-        view.rerender(<><AppViewNavigation view="castle" state={state} unavailable={false} isDemoUser castleActionAvailable={false} onViewChange={vi.fn()} /><UnitRoster state={state} /></>);
+        view.rerender(<><AppViewNavigation view="castle" state={state} unavailable={false} castleActionAvailable={false} onViewChange={vi.fn()} /><UnitRoster state={state} /></>);
         expect(screen.getByRole('button', { name: 'Battle' })).not.toHaveAttribute('aria-description');
     });
 });

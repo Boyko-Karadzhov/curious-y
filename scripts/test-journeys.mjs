@@ -11,6 +11,38 @@ export async function testJourneys(h) {
   for (const step of steps) {
     await step(h, state);
   }
+  await verifyCampaignReinforcement(h);
+}
+
+async function verifyCampaignReinforcement(h) {
+  const user = randomUUID();
+  await h.db.query('INSERT INTO auth.users(id) VALUES ($1)', [user]);
+  try {
+    await h.rpc('save_graph_expansion', user, 'Life', starterJourney('Life').nodes, 0);
+    await h.db.query("UPDATE public.kingdom_state SET state=jsonb_set(state,'{cleared}','3') WHERE user_id=$1", [user]);
+    const missed = await collectApplication(h, user, 1);
+    h.check(missed.state.discovered, []);
+    const earned = await collectApplication(h, user, 0);
+    h.check(earned.state.discovered, ['catapult']);
+    h.check(earned.state.units['campaign-catapult'], { unitId: 'catapult', investedXP: 0, locked: false });
+    h.check((await collectApplication(h, user, 0)).state.units, earned.state.units);
+  } finally {
+    await h.db.query('DELETE FROM auth.users WHERE id=$1', [user]);
+  }
+}
+
+async function collectApplication(h, user, choice) {
+  const knowledge = starterJourney('Life').nodes.find(node => node.id === 'food-fuel').dimensions.application;
+  const lease = await h.rpc('begin_graph_question', user, 'food-fuel', 'application', null);
+  const issued = await h.rpc('finish_graph_question', user, lease.lease, lease.generation, 'food-fuel', 'application', null, {
+      question_text: `Application example ${randomUUID()}`, options: ['Correct', 'Choice two', 'Choice three', 'Choice four'],
+      correct_index: 0, explanation: 'Apply the known idea.', knowledge_entry: knowledge,
+      option_feedback: ['Correct reasoning.', 'Check this premise.', 'Check this premise.', 'Check this premise.'],
+  });
+  await h.rpc('record_question_answer', user, issued.id, choice);
+  const collected = await h.rpc('collect_learning_reward', user, issued.id);
+  h.check((await h.rpc('collect_learning_reward', user, issued.id)).state.units, collected.state.units);
+  return collected;
 }
 
 async function initializeGraph(h, s) {

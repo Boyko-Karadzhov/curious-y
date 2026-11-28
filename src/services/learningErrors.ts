@@ -1,9 +1,14 @@
 export class LearningRequestError extends Error {
     httpStatus?: number;
+    retryable = false;
     constructor(message: string, public readonly needsApiKey = false, public readonly questionExpired = false) {
         super(message);
         this.name = 'LearningRequestError';
     }
+}
+
+function canRetry(message: string) {
+    return /could not prepare valid learning material|took too long|stopped before finishing|empty response|temporarily unable/i.test(message);
 }
 
 export const missingGeminiKey = () => new LearningRequestError(
@@ -58,11 +63,18 @@ export async function learningRequestFailure(error: unknown): Promise<LearningRe
 
         const failure = describeFailure(message, context.status);
         failure.httpStatus = context.status;
+        failure.retryable = canRetry(message);
         return failure;
     }
 
     // Transport/relay errors carry SDK diagnostics, not useful recovery instructions.
-    return describeFailure('');
+    const failure = describeFailure('');
+    failure.retryable = true;
+    return failure;
 }
 
-export const learningPayloadFailure = (message: string) => describeFailure(message);
+export function learningPayloadFailure(message: string) {
+    const failure = describeFailure(message);
+    failure.retryable = canRetry(message);
+    return failure;
+}

@@ -1,74 +1,94 @@
 import { BattlePanel } from '../../components/kingdom/BattlePanel';
 import { FirstBarracksPrompt } from '../../components/game/FirstBarracksPrompt';
+import { useMemo } from 'react';
 import { BUILDINGS } from '../../lib/kingdom/game';
 import type { AppController } from '../hooks/useAppController';
-import { battleImprovement } from '../../lib/kingdom/battleDebrief';
-import { DailyPractice, FirstConquestRecap } from './CampaignSession';
+import { battleFrontline, battleImprovement, equipReinforcement } from '../../lib/kingdom/battleDebrief';
+import { CampaignApplication, ConquestCheckpoint, DailyPractice } from './CampaignSession';
 import { useCampaignDiscoveries } from '../hooks/useCampaignDiscoveries';
+import { campaignApplicationNode, campaignApplicationTarget, siegePracticeAvailable } from '../../../supabase/functions/_shared/campaignPractice';
+import type { VisibleNode } from '../../../supabase/functions/_shared/journey';
 
-function coachFor(app: AppController) {
-    const { state } = app.kingdom;
-    const advice = battleImprovement(state);
-    const improve = async () => {
-        switch (advice.destination) {
-            case 'learn':
-                return app.learnForGoal('Life', {
-                    kind: 'goal',
-                    goal: {
-                        type: 'building',
-                        id: 'farm',
-                        level: 1
-                    }
-                });
-            case 'army':
-            case 'roster': {
-                const editor = document.getElementById(advice.destination === 'army' ? 'army-preparation' : 'army-collection');
-                editor?.focus();
-                return;
-            }
+type Advice = ReturnType<typeof battleImprovement>;
 
-            case 'collect':
-                if (await app.kingdom.act({ type: 'collect-production' })) {
-                    app.navigation.navigateUpgrade({
-                        type: 'building',
-                        id: 'barracks'
-                    });
-                }
+function openCampaignApplication(app: AppController, node: VisibleNode) {
+    app.navigation.focusLearn();
+    void app.learning.fetchNewQuestion(node.topic, campaignApplicationTarget(node.id), { kind: 'campaign' });
+}
 
-                return;
-            case 'farm':
-                if (await app.kingdom.act({
-                    type: 'building',
-                    id: 'farm'
-                })) {
-                    app.navigation.navigateUpgrade({
-                        type: 'building',
-                        id: 'barracks'
-                    });
-                }
-
-                return;
-            default:
-                app.navigation.navigateUpgrade({
-                    type: 'building',
-                    id: advice.destination
-                });
-        }
-    };
-
+function coachFor(app: AppController, frontline: ReturnType<typeof battleFrontline>, application?: VisibleNode) {
+    const advice = battleImprovement(app.kingdom.state, frontline.enemy, !!application);
     return {
         ...advice,
-        improve,
+        frontline,
+        improve: () => void followAdvice(app, advice, application),
         previous: app.previousBattle
     };
 }
 
-export function BattleView({ app }: { app: AppController }) {
+async function followAdvice(app: AppController, advice: Advice, application?: VisibleNode) {
+    switch (advice.destination) {
+        case 'learn':
+            return app.learnForGoal('Life', {
+                kind: 'goal',
+                goal: {
+                    type: 'building',
+                    id: 'farm',
+                    level: 1
+                }
+            });
+        case 'application':
+            return application && openCampaignApplication(app, application);
+        case 'army':
+            return prepareArmy(app, advice);
+        case 'roster':
+            return focusBattleEditor('army-collection');
+        case 'collect':
+        case 'farm':
+            return prepareRecruitment(app, advice.destination);
+        default:
+            return app.navigation.navigateUpgrade({
+                type: 'building',
+                id: advice.destination
+            });
+    }
+}
+
+async function prepareArmy(app: AppController, { copy, slot }: Advice) {
+    if (copy && slot !== undefined) {
+        const slots = equipReinforcement(app.kingdom.state, copy, slot);
+        await app.kingdom.act({
+            type: 'army',
+            slots
+        });
+        return;
+    }
+
+    focusBattleEditor(slot === undefined ? 'army-preparation' : `army-square-${slot}`);
+}
+
+function focusBattleEditor(id: string) {
+    const editor = document.getElementById(id);
+    editor?.focus({ preventScroll: true });
+    editor?.scrollIntoView?.({ block: 'start' });
+}
+
+async function prepareRecruitment(app: AppController, destination: 'collect' | 'farm') {
+    if (await app.kingdom.act(destination === 'collect' ? { type: 'collect-production' } : {
+        type: 'building',
+        id: 'farm'
+    })) {
+        app.navigation.navigateUpgrade({
+            type: 'building',
+            id: 'barracks'
+        });
+    }
+}
+
+function onboardingPrompt(app: AppController) {
     const { kingdom, goalPreference, learning, navigation } = app;
-    const { graph, day } = useCampaignDiscoveries(app);
     const goal = goalPreference.goal;
-    const battle = kingdom.state.battle;
-    const firstArmyPrompt = goalPreference.loaded
+    return goalPreference.loaded
         && !kingdom.unavailable
         && goal?.type === 'building'
         && goal.id === 'barracks'
@@ -89,17 +109,26 @@ export function BattleView({ app }: { app: AppController }) {
             />
         )
         : null;
+}
 
+export function BattleView({ app }: { app: AppController }) {
+    const { kingdom, learning } = app;
+    const { graph, day } = useCampaignDiscoveries(app);
+    const { battle, cleared, discovered } = kingdom.state;
+    const frontline = useMemo(() => battle?.result && battle.result !== 'victory' ? battleFrontline(battle) : undefined, [battle]);
+    const application = graph && siegePracticeAvailable(cleared, discovered) && !learning.hasPendingReward
+        && (!learning.currentQuestion || learning.isAnswered) ? campaignApplicationNode(graph) : undefined;
     return <div className="space-y-4">
-        <DailyPractice app={app} graph={graph} day={day} />
         <BattlePanel
             state={kingdom.state}
             act={kingdom.act}
             unavailable={kingdom.unavailable}
             onLearn={() => app.learnForGoal()}
-            firstArmyPrompt={firstArmyPrompt}
-            coach={battle?.result && battle.result !== 'victory' ? coachFor(app) : undefined}
-            victoryRecap={battle?.stage === 1 ? <FirstConquestRecap graph={graph} concept={learning.currentQuestion?.isCorrect ? learning.currentQuestion.concept : undefined} /> : undefined}
+            firstArmyPrompt={onboardingPrompt(app)}
+            coach={frontline ? coachFor(app, frontline, learning.learningBlocked ? undefined : application) : undefined}
+            victoryRecap={battle && <ConquestCheckpoint stage={battle.stage} graph={graph} concept={learning.currentQuestion?.isCorrect ? learning.currentQuestion.concept : undefined} />}
+            checkpoint={application ? <CampaignApplication node={application} blocked={!!learning.learningBlocked}
+                onStart={() => openCampaignApplication(app, application)} /> : <DailyPractice app={app} graph={graph} day={day} />}
         />
     </div>;
 }

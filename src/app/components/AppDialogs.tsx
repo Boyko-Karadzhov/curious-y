@@ -8,7 +8,7 @@ interface AppDialogsProps {
     onCloseSettings: () => void;
     onCloseHistory: () => void;
     onSelectHistory: (item: HistoryItem) => void;
-    onResetProgress: () => void;
+    onResetProgress: () => Promise<boolean>;
 }
 
 export function AppDialogs({
@@ -30,7 +30,7 @@ export function AppDialogs({
                 isOpen={historyOpen}
                 onClose={onCloseHistory}
                 onSelectQuestion={onSelectHistory}
-                onResetProgress={onResetProgress}
+                onResetProgress={() => void onResetProgress()}
             />
         </>
     );

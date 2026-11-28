@@ -21,14 +21,14 @@ export function useProgressReset({
 
     const resetProgress = useCallback(async () => {
         if (!userId || isCollecting()) {
-            return;
+            return false;
         }
 
         if (!shouldConfirmReset()) {
-            return;
+            return false;
         }
 
-        await runReset(userId, resettingRef, setResetError, beginReset, waitForPendingAnswer, clearSession);
+        return runReset(userId, resettingRef, setResetError, beginReset, waitForPendingAnswer, clearSession);
     }, [userId, isCollecting, beginReset, waitForPendingAnswer, clearSession]);
 
     return {
@@ -40,7 +40,7 @@ export function useProgressReset({
 
 async function runReset(userId: string, resettingRef: MutableRefObject<boolean>,
     setResetError: (message: string | null) => void, beginReset: () => void,
-    waitForPendingAnswer: () => Promise<void>, clearSession: () => void): Promise<void> {
+    waitForPendingAnswer: () => Promise<void>, clearSession: () => void): Promise<boolean> {
     resettingRef.current = true;
     beginReset();
     try {
@@ -48,9 +48,11 @@ async function runReset(userId: string, resettingRef: MutableRefObject<boolean>,
         await resetUserProgress(userId);
         clearSession();
         setResetError(null);
+        return true;
     } catch (error) {
         console.error('Failed to reset progress in App:', error);
         setResetError('Progress could not be reset. Please retry.');
+        return false;
     } finally {
         resettingRef.current = false;
     }

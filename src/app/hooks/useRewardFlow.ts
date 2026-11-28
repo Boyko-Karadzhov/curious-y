@@ -140,6 +140,7 @@ async function claimReward(context: Context, pending: Question) {
             id: pending.id!,
             topic: pending.topic,
             correct: pending.isCorrect === true,
+            application: pending.graphDimension === 'application',
             reward: pending.reward
         });
         if (!saved) {

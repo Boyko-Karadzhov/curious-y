@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js';
+import type { QuestionPreparation } from '../../../supabase/functions/_shared/questionPreparation';
 import type { JourneyTarget } from '../../../supabase/functions/_shared/journey';
 import { selectJourneyTarget } from '../../../supabase/functions/_shared/journey';
 import { normalizeTopicWeights } from '../../../supabase/functions/_shared/resources';
@@ -24,7 +25,6 @@ type Dependencies = {
     resettingRef: React.RefObject<boolean>;
     openSettings: () => void;
     showPendingReward: (question: Question) => void;
-    takeWarmQuestion: (topic?: string) => Promise<Question | null>;
 };
 type Context = {
     state: LearningSessionState;
@@ -131,6 +131,7 @@ function canBegin(context: Context): boolean {
 
 function showLoading(state: LearningSessionState, topic?: string): void {
     state.setPendingTopic(topic || null);
+    state.setQuestionPreparation(undefined);
     state.setIsLoadingQuestion(true);
     state.setErrorMessage(null);
     state.setErrorNeedsApiKey(false);
@@ -215,7 +216,7 @@ async function generateQuestion(context: Context, resolution: Resolution, curren
 }> {
     const { state: s, dependencies: d } = context;
     if (!d.isDemoUser) {
-        return { question: await generateLiveQuestion(d, resolution, current) };
+        return { question: await generateLiveQuestion(s, resolution, current) };
     }
 
     const localGeneration = demoGeneration(d.user!.id);
@@ -229,17 +230,28 @@ async function generateQuestion(context: Context, resolution: Resolution, curren
     };
 }
 
-async function generateLiveQuestion(dependencies: Dependencies, resolution: Resolution, current: () => boolean) {
-    const warm = await dependencies.takeWarmQuestion(resolution.target ? undefined : resolution.topic);
-    if (!current()) {
-        throw new Error('Learning preparation was cancelled.');
-    }
-
+function generateLiveQuestion(state: LearningSessionState, resolution: Resolution, current: () => boolean) {
+    const options = {
+        current,
+        report: (progress: QuestionPreparation) => {
+            if (current()) {
+                state.setQuestionPreparation(previous => ({
+                    ...previous,
+                    ...progress,
+                    terms: [...new Set([...(progress.terms ?? []), ...(previous?.terms ?? [])])].slice(0, 6)
+                }));
+            }
+        },
+    };
     if (resolution.target) {
-        return generateJourneyQuestion(resolution.target);
+        options.report({
+            stage: 'question',
+            topic: resolution.topic
+        });
+        return generateJourneyQuestion(resolution.target, options);
     }
 
-    return warm ?? practiceJourney(resolution.topic);
+    return practiceJourney(resolution.topic, options);
 }
 
 async function waitForReveal(started: number): Promise<void> {

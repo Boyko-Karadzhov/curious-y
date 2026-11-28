@@ -9,9 +9,7 @@ import type { LearningSessionState } from './learningSessionState';
 import { createQuestionGeneration } from './questionGeneration';
 import { useRewardFlow } from './useRewardFlow';
 import { createAnswerFlow } from './answerFlow';
-import { useGoalQuestionWarmup } from './useGoalQuestionWarmup';
-import { nextGoalTopic } from '../../lib/kingdom/goals';
-import type { ProgressionGoal } from '../../lib/kingdom/goals';
+import { useInitialTreeWarmup } from './useInitialTreeWarmup';
 
 type KingdomController = ReturnType<typeof useKingdom>;
 
@@ -25,24 +23,14 @@ interface LearningSessionOptions {
     setView: (view: AppView) => void;
     openSettings: () => void;
     closeHistory: () => void;
-    goal?: ProgressionGoal | null;
-}
-
-function warmOpportunity(state: LearningSessionState, resetting: boolean) {
-    if (resetting || state.pendingLoading || state.pendingLoadError || state.isLoadingQuestion || state.errorMessage
-        || state.reward && !state.reward.collected || state.currentQuestion && !state.isAnswered) {
-        return undefined;
-    }
-
-    return state.currentQuestion?.id ?? 'initial';
 }
 
 function useSessionWarmup(options: LearningSessionOptions, state: LearningSessionState, resetting: boolean) {
-    const { user, isDemoUser, settings, settingsLoading, kingdom, goal } = options;
-    const topic = !isDemoUser && settings.hasApiKey && !settingsLoading && !kingdom.unavailable && goal
-        ? nextGoalTopic(kingdom.state, goal) : undefined;
-    const opportunity = topic ? warmOpportunity(state, resetting) : undefined;
-    return useGoalQuestionWarmup(user?.id, topic, opportunity && `${user?.id}:${topic}:${opportunity}`);
+    const { user, isDemoUser, settings, settingsLoading, kingdom } = options;
+    const ready = !isDemoUser && settings.hasApiKey && !settingsLoading && !kingdom.unavailable &&
+        !resetting && !state.pendingLoading && !state.pendingLoadError && !state.isLoadingQuestion &&
+        (!state.reward || state.reward.collected);
+    useInitialTreeWarmup(user?.id, ready);
 }
 
 function clearHomeQuestion(state: LearningSessionState): void {
@@ -115,6 +103,8 @@ export function useLearningSession(options: LearningSessionOptions) {
         setView('learn');
     }, [state, pendingRewardRef, setView, showPendingReward]);
 
+    useSessionWarmup(options, state, !!resettingRef.current);
+
     const { fetchNewQuestion, retryQuestion, refreshExpiredQuestion, nextQuestion } = createQuestionGeneration(state, {
         user,
         isDemoUser,
@@ -125,7 +115,6 @@ export function useLearningSession(options: LearningSessionOptions) {
         resettingRef,
         openSettings,
         showPendingReward,
-        takeWarmQuestion: useSessionWarmup(options, state, !!resettingRef.current),
     });
 
     const { submitAnswer } = createAnswerFlow(state, {
@@ -180,6 +169,7 @@ export function useLearningSession(options: LearningSessionOptions) {
         isAnswered,
         isLoadingQuestion,
         pendingTopic,
+        questionPreparation: state.questionPreparation,
         errorMessage,
         errorNeedsApiKey,
         submissionError,

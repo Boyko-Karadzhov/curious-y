@@ -33,6 +33,24 @@ function fight(state: Kingdom, stage: number) {
     return s.battle!;
 }
 
+function twoPackResults(units: UnitId[]) {
+    const state = newKingdom();
+    state.buildings.barracks = 1;
+    units.forEach((unitId, index) => {
+        const id = `copy-${index}`;
+        state.units[id] = {
+            unitId,
+            investedXP: 0,
+            locked: false
+        };
+        state.armySlots[index] = id;
+    });
+    return {
+        opening: advanceBattle(createBattle(state, 2), 1800).result,
+        siege: advanceBattle(createBattle(state, 9), 1800).result,
+    };
+}
+
 describe('Battle balance and learning progression', () => {
     it('doubles first and recurring player spawns for every tier and class, preserving enemy cadence', () => {
         const state = army(3, 1, ['militia', 'slinger', 'hatchling', 'medic', 'ballista']);
@@ -84,14 +102,14 @@ describe('Battle balance and learning progression', () => {
         }
     });
 
-    it('triples enemy health, damage and healing after the tutorial without changing their deployment stats', () => {
+    it('uses gentler enemy power through chapter one while preserving later stages', () => {
         const state = army(1, 1, ['militia', null, null, null, null]);
-        for (const stage of [1, 2, 7, 11, 20, 31, 50]) {
+        for (const [stage, power] of [[1, 1], [2, 1.4], [7, 1.75], [9, 1.7], [11, 3], [20, 3], [31, 3], [50, 3]]) {
             for (const enemy of createBattle(state, stage).config.enemy.units) {
-                const before = unitStats(enemy.id, 1, 13), power = stage === 1 ? 1 : 3;
+                const before = unitStats(enemy.id, 1, 13);
                 expect(enemy).toEqual({
                     ...before,
-                    hp: before.hp * power,
+                    hp: Math.round(before.hp * power),
                     damage: before.damage * power,
                     healPerSecond: before.healPerSecond! * power,
                     healBudget: before.healBudget! * power
@@ -109,38 +127,11 @@ describe('Battle balance and learning progression', () => {
         expect(fight(reinforced, 2).result).toBe('defeat');
     });
 
-    it('stops most legal two-pack armies at 1-2 and makes training a useful way forward', () => {
-        let initialWins = 0, trainedWins = 0;
-        for (const { units } of earlyBalance.progression) {
-            const state = newKingdom(); state.buildings.barracks = 1;
-            units.forEach((id, i) => {
-                state.units[`copy-${i}`] = {
-                    unitId: id as UnitId,
-                    investedXP: 0,
-                    locked: false
-                }; state.armySlots[i] = `copy-${i}`;
-            });
-            const result = advanceBattle(createBattle(state, 2), 1800).result;
-            if (result === 'victory') {
-                initialWins++;
-            }
-
-            // No unupgraded formation may reproduce the old march into chapter 2.
-            expect(advanceBattle(createBattle(state, 5), 1800).result).not.toBe('victory');
-            for (const recruit of Object.values(state.units)) {
-                recruit.investedXP = xpThreshold(2, recruit.unitId);
-            }
-
-            if (advanceBattle(createBattle(state, 2), 1800).result === 'victory') {
-                trainedWins++;
-            }
-        }
-
-        expect(earlyBalance.progression).toHaveLength(75);
-        expect(initialWins).toBeGreaterThan(0);
-        expect(initialWins).toBeLessThanOrEqual(10);
-        expect(trainedWins).toBeGreaterThanOrEqual(20);
-        expect(trainedWins).toBeGreaterThan(initialWins);
+    it('makes most legal two-pack armies viable at 1-2 while preserving a siege challenge at 1-9', () => {
+        const outcomes = earlyBalance.progression.map(({ units }) => twoPackResults(units as UnitId[]));
+        expect(outcomes).toHaveLength(75);
+        expect(outcomes.filter(result => result.opening === 'victory')).toHaveLength(68);
+        expect(outcomes.filter(result => result.siege === 'victory')).toHaveLength(2);
     });
 
     it('resumes rules-13 battles with their frozen timing and opponent strength', () => {
@@ -154,7 +145,7 @@ describe('Battle balance and learning progression', () => {
         expect(saved.playerSpawned).toBe(1);
         expect(saved.config.enemy.units[0].hp).toBe(65);
         expect(advanceBattle(saved, 32)).toEqual(advanceBattle(replayBattle(saved), 72));
-        expect(createBattle(state, 2).config.enemy.units[0].hp).toBe(195);
+        expect(createBattle(state, 2).config.enemy.units[0].hp).toBe(91);
     });
 
     it('requires the next roster tier at chapter transitions and rewards further training', () => {

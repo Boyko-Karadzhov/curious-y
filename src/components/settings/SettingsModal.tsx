@@ -7,7 +7,7 @@ import { resetUserProgress, shouldConfirmReset } from '../../services/database';
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onResetProgress?: () => Promise<void> | void;
+  onResetProgress?: () => Promise<boolean>;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onResetProgress }) => {
@@ -76,14 +76,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
     };
 
     const handleResetProgress = async () => {
-        if (!user || !shouldConfirmReset()) {
+        if (!user || !onResetProgress && !shouldConfirmReset()) {
             return;
         }
 
         setResetting(true);
         try {
             if (onResetProgress) {
-                await onResetProgress();
+                if (await onResetProgress()) {
+                    onClose();
+                }
+
+                return;
             } else {
                 await resetUserProgress(user.id);
             }
@@ -197,7 +201,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
                     <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
                         <div>
                             <h3 className="text-sm font-bold text-slate-900">Learning progress</h3>
-                            <p className="mt-0.5 text-xs text-slate-500">Permanently reset your history, mastery, and all Castle progress on this device.</p>
+                            <p className="mt-0.5 text-xs text-slate-500">Permanently reset your history, mastery, and all Castle progress {isDemoUser ? 'on this device' : 'for this account'}.</p>
                         </div>
                         <button type="button" onClick={handleResetProgress} disabled={resetting} aria-label="Reset Progress" className="flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50">
                             {resetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : resetSuccess ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <RotateCcw className="h-3.5 w-3.5" />}

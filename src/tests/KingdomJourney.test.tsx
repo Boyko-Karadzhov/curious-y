@@ -725,6 +725,7 @@ describe('Playable Phase I journey', () => {
         mount();
         await answer();
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
         fireEvent.click(screen.getByRole('button', { name: 'Reset Progress' }));
         await waitFor(() => expect(loadKingdom(userId).tokens.Physics).toBe(0));
         expect(loadKingdom(userId).rewarded).toEqual([]);
@@ -745,6 +746,7 @@ describe('Playable Phase I journey', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Learn' }));
         await screen.findByRole('combobox', { name: 'Choose progression goal' });
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
         fireEvent.click(screen.getByRole('button', { name: 'Reset Progress' }));
         await screen.findByRole('button', { name: 'Learn Life for Essence' });
         expect(screen.getByRole('region', { name: 'Current progression goal' })).toHaveTextContent('Build Recruitment Hall');

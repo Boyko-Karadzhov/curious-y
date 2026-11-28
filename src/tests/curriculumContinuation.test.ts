@@ -51,3 +51,37 @@ it('asks the foundation reached by expansion without drawing another random conc
         targetNodeId: 'foundation'
     } });
 });
+
+it('reports the concept and waits out a concurrent generation before resuming the same target', async () => {
+    vi.useFakeTimers();
+    try {
+        const progress = {
+            stage: 'terms',
+            topic: 'Life',
+            terms: ['Energy stores']
+        };
+        invoke.mockResolvedValueOnce({ data: {
+            preparing: true,
+            topic: 'Life',
+            generation: 4,
+            targetNodeId: 'foundation',
+            progress
+        } }).mockResolvedValueOnce({ data: { error: 'Learning material is being generated. Please retry shortly.' } })
+            .mockResolvedValueOnce({ data: { question: { id: 'ready' } } });
+        const report = vi.fn();
+        const question = practiceJourney('Life', {
+            current: () => true,
+            report
+        });
+        await vi.advanceTimersByTimeAsync(2000);
+        await expect(question).resolves.toEqual({ id: 'ready' });
+        expect(report).toHaveBeenCalledWith(progress);
+        expect(report).toHaveBeenCalledWith({
+            stage: 'waiting',
+            topic: 'Life'
+        });
+        expect(invoke.mock.calls[2]).toEqual(invoke.mock.calls[1]);
+    } finally {
+        vi.useRealTimers();
+    }
+});

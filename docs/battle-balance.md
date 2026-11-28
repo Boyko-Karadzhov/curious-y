@@ -1,4 +1,12 @@
-# Battle balance — rules 14
+# Battle balance
+
+## Chapter 1 in rules 15
+
+Stages 1-2 and 1-3 use 1.4× enemy health, damage, and healing relative to rules 13. The multiplier rises through Chapter 1, with 1-9 tuned to 1.7× and the finale to 1.85×. Recruit timing, the opening battle, later chapters, and frozen battles retain their previous tuning.
+
+The canonical two-pack comparison now gives 68 of 75 five-slot Tier 1 compositions a win at 1-2. Only two of those untrained formations win 1-9. From three captured territories, the first correct Application lesson collected during Chapter 1 grants a Catapult to players who have yet to discover one. A regression test reaches 2-1 with the guaranteed starter units, two Tier 1 Medics, a level-2 Keep, and that Catapult, without rolling a higher-tier recruit.
+
+## Rules 14 reference
 
 Combat uses 0.25-second simulation steps at 5× playback, with a 450-simulation-second / 90-real-second limit. Each side supports 32 deployment points. A swarm deployment creates five creatures sharing one point until the final survivor dies. Duplicate types in separate army slots have independent timers. Battle Start freezes roster, equipment, learning bonuses and doctrine.
 

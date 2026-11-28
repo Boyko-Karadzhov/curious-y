@@ -51,7 +51,7 @@ export function MarketPanel({ state, perform, blocked }: {
                 setFrom(options.find(item => item !== next)!);
             }
         }}>{options.map(item => <option key={item} value={item}>{name(item)}</option>)}</select></label>
-        <label className="block">Amount to receive<input className="mt-1 w-full rounded-lg border p-2" type="number" min="1" max="1000" value={amount} onChange={event => setAmount(Math.max(1, Math.min(1000, Number(event.target.value) || 1)))} /></label>
+        <label className="block">{to === 'gold' ? `${name(from)} to sell` : `${name(to)} to receive`}<input className="mt-1 w-full rounded-lg border p-2" type="number" min="1" max="1000" value={amount} onChange={event => setAmount(Math.max(1, Math.min(1000, Number(event.target.value) || 1)))} /></label>
         <p>Give {cost} {name(from)} · Receive {tradeYield(from, to, amount, state.buildings.market)} {name(to)}</p>
         <button type="button" className="min-h-11 w-full rounded-xl bg-brand-600 px-4 text-white disabled:opacity-40" disabled={blocked || busy || available < cost} onClick={() => void run()}>{busy ? 'Trading…' : 'Trade'}</button>
         <p role="status">{notice}</p>

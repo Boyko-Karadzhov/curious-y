@@ -1,13 +1,14 @@
 import { CSSProperties, ReactNode, useRef, useState } from 'react';
-import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, createBattle, Kingdom, battleReward, hasBattleReward, stageLabel } from '../../lib/kingdom/game';
+import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, createBattle, Kingdom, battleReward, hasBattleReward, stageLabel, unitDefinition } from '../../lib/kingdom/game';
 import { UnitPortrait } from '../kingdom/UnitPortrait';
 import { collectGold } from './collectResources';
-import { battleChange, battleOutcome, type BattleOutcome } from '../../lib/kingdom/battleDebrief';
+import { battleChange, battleLoadoutChanged, battleOutcome, type battleFrontline, type BattleOutcome } from '../../lib/kingdom/battleDebrief';
 
 export type BattleCoach = {
     previous?: BattleOutcome;
     label: string;
     reason: string;
+    frontline?: ReturnType<typeof battleFrontline>;
     improve: () => void;
 };
 
@@ -77,7 +78,7 @@ function useBattleAction({ state, battle, blocked, perform }: Props, pendingRewa
 }
 
 export function BattleHud(props: Props) {
-    const { state, battle, active, blocked, unavailable, perform, onLearn, coach, victoryRecap } = props;
+    const { state, battle, active, blocked, unavailable, perform, victoryRecap } = props;
     const { hasArmy, spawnBattle, result, pendingReward, onboarding, reward, actionLabel, title } = battleOverlay(props);
     const { collecting, handleAction } = useBattleAction(props, pendingReward);
     const allies = active ? battle.fighters.filter(f => f.side === 'player') : [];
@@ -89,7 +90,8 @@ export function BattleHud(props: Props) {
             <Health label="Enemy Castle" hp={battle.enemyHp} max={battle.enemyMaxHp} enemy />
         </div>
         <div className="battle-stage absolute inset-x-3 top-[76px] z-10 flex items-center justify-between gap-2 text-xs font-bold text-white">
-            <span className="rounded-lg bg-slate-950/80 px-3 py-1.5">Stage {stageLabel(battle.stage)} · {Math.max(0, Math.ceil(battleSeconds(battle, battle.config.maxSeconds - battle.elapsed)))}s left</span>
+            <span className="rounded-lg bg-slate-950/80 px-3 py-1.5">Stage {stageLabel(battle.stage)}</span>
+            {active && <span className="mr-auto rounded-lg bg-slate-950/80 px-3 py-1.5">{Math.max(0, Math.ceil(battleSeconds(battle, battle.config.maxSeconds - battle.elapsed)))}s left</span>}
             {active && <button type="button" className="min-h-11 rounded-lg bg-slate-950/80 px-3 py-1.5 text-rose-200 hover:bg-rose-950 disabled:opacity-50" disabled={!battle.id && blocked} onClick={() => void perform({ type: 'retreat' })}>{battle.id ? 'Skip battle' : 'Retreat'}</button>}
         </div>
 
@@ -130,29 +132,52 @@ export function BattleHud(props: Props) {
                     {reward.bonusGold > 0 && <p className="mt-1 text-xs text-amber-200">{reward.baseGold} base + {reward.bonusGold} Treasury ({reward.treasuryPercent}%) · fixed at battle start</p>}
                     {pendingReward && <p role="status" className="mt-2 text-xs text-amber-100">Collect your Gold to unlock the next battle.</p>}
                     {!hasArmy && <p className="mt-2 text-xs text-amber-200">Equip a unit below. Recruit copies at the Recruitment Hall in Castle.</p>}
-                    <button type="button" className="mt-3 w-full rounded-xl bg-amber-300 px-5 py-3 text-lg font-black text-amber-950 shadow-lg hover:bg-amber-200 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed" disabled={blocked || collecting || (!pendingReward && !hasArmy)} onClick={event => void handleAction(event.currentTarget)}>{actionLabel}</button>
+                    <BattleResultActions props={props} label={actionLabel} pendingReward={pendingReward} collecting={collecting} hasArmy={hasArmy} onAction={handleAction} />
                     {result === 'victory' && <p className="mt-2 text-xs text-slate-300">{battleSeconds(battle, battle.elapsed)}s · {battle.playerSpawned} recruits</p>}
                     {result === 'victory' && victoryRecap}
-                    {!!result && result !== 'victory' && <DefeatDebrief battle={battle} coach={coach} blocked={blocked} onLearn={onLearn} />}
                 </>}
             </div>
         </div>}
     </>;
 }
 
-function DefeatDebrief({ battle, coach, blocked, onLearn }: {
+type ResultActionsProps = {
+    props: Props;
+    label: string;
+    pendingReward: boolean;
+    collecting: boolean;
+    hasArmy: boolean;
+    onAction: (source: HTMLButtonElement) => Promise<void>;
+};
+
+const primaryAction = 'mt-3 min-h-11 w-full rounded-xl bg-amber-300 px-4 py-2 text-base font-black text-amber-950 hover:bg-amber-200 disabled:opacity-50';
+const secondaryAction = 'mt-1 min-h-11 px-3 text-sm font-bold text-amber-200 underline underline-offset-4 disabled:opacity-50';
+
+function BattleResultActions({ props, label, pendingReward, collecting, hasArmy, onAction }: ResultActionsProps) {
+    const { state, battle, coach, blocked, onLearn } = props;
+    const loss = label === 'Retry';
+    const improveFirst = loss && !!coach && !battleLoadoutChanged(state, battle);
+    return <>
+        {loss && <DefeatDebrief battle={battle} coach={coach} />}
+        {improveFirst && <button type="button" className={primaryAction} disabled={blocked} onClick={coach.improve}>{coach.label}</button>}
+        <button type="button" className={improveFirst ? secondaryAction : primaryAction}
+            disabled={blocked || collecting || (!pendingReward && !hasArmy)}
+            onClick={event => void onAction(event.currentTarget)}>{label}</button>
+        {loss && !improveFirst && <button type="button" className={secondaryAction} disabled={blocked} onClick={coach?.improve ?? onLearn}>{coach?.label ?? 'Answer another question'}</button>}
+    </>;
+}
+
+function DefeatDebrief({ battle, coach }: {
     battle: Battle;
     coach?: BattleCoach;
-    blocked: boolean;
-    onLearn: () => void;
 }) {
     const outcome = battleOutcome(battle);
     const delta = battleChange(outcome, coach?.previous);
     return <div className="mt-2 text-xs text-slate-300">
         <p>{Math.round(outcome.duration)}s survived · {outcome.damage} damage to the enemy Keep</p>
         {delta && <p className="mt-1 font-bold text-emerald-200">{delta}</p>}
+        {coach?.frontline && <p className="mt-1">Furthest advance · {coach.frontline.progress}% across the field{coach.frontline.enemy ? ` · Faced ${unitDefinition(coach.frontline.enemy).name} at the front` : ''}</p>}
         {coach && <p className="mt-1">{coach.reason}</p>}
-        <button type="button" disabled={blocked} className="mt-2 min-h-11 px-3 text-sm font-bold text-amber-200 underline underline-offset-4 disabled:opacity-50" onClick={coach?.improve ?? onLearn}>{coach?.label ?? 'Answer another question'}</button>
     </div>;
 }
 

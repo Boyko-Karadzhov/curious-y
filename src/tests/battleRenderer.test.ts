@@ -271,7 +271,7 @@ describe('Battle renderer scheduling', () => {
         expect(context.ellipse).not.toHaveBeenCalled();
     });
 
-    it('darkens enemies, flashes damage white, and floats red damage upward until it fades', () => {
+    it('darkens enemies, flashes hits white, and floats team-colored damage upward', () => {
         const battle = initial().battle!;
         battle.fighters.push({
             ...battle.fighters[0],
@@ -300,7 +300,7 @@ describe('Battle renderer scheduling', () => {
         renderer.update(hit, true); frame();
         expect(filters).toEqual(['brightness(0) invert(1)', 'brightness(0) invert(1)']);
         expect(context.fillText).toHaveBeenCalledWith('-12', expect.any(Number), expect.any(Number));
-        expect(context.fillStyle).toBe('#ff4d4d');
+        expect(context.fillStyle).toBe('#fda4af');
         const firstY = vi.mocked(context.fillText).mock.lastCall![2];
         vi.mocked(context.fillText).mockClear(); filters.length = 0;
         frame(500);

@@ -37,7 +37,7 @@ try{
   const [recipient]=Object.keys(snapshot.state.units);assert.equal(snapshot.state.units[recipient].investedXP,0);
   await command({type:'army',slots:[recipient,null,null,null,null]});assert.equal(snapshot.state.armySlots[0],recipient);
   await command(recruit,recruitId);assert.deepEqual(snapshot.result,reveal);assert.equal(Object.keys(snapshot.state.units).length,3);
-  await command({type:'start',stage:1});assert.equal(snapshot.state.battle.config.rulesVersion,14);assert.equal(snapshot.state.battle.config.fieldLimit,32);
+  await command({type:'start',stage:1});assert.equal(snapshot.state.battle.config.rulesVersion,15);assert.equal(snapshot.state.battle.config.fieldLimit,32);
   assert.equal(snapshot.state.battle.config.slots[0].spawnInterval,18);assert.equal(snapshot.state.battle.config.enemy.spawnInterval,33);
   assert.equal(snapshot.state.battle.result,'victory');assert.equal(snapshot.state.cleared,1);assert.equal(snapshot.state.gold,10);assert.equal(snapshot.state.buildings.treasury,0);
   await command({type:'collect-battle',stage:1});assert.equal(snapshot.state.gold,70);assert.equal(snapshot.state.lifetimeGold,70);

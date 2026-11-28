@@ -53,9 +53,18 @@ describe('Question generation through the Gemini transport', () => {
                 error: null
             };
         }) };
-        const result = await handleJourney(db, 'user', {
+        const selected = await handleJourney(db, 'user', {
             action: 'journey_practice',
             topic: 'Life'
+        }, async () => 'test-key');
+        expect(selected).toMatchObject({ progress: { stage: 'question' } });
+        const target = 'targetNodeId' in selected ? selected.targetNodeId : undefined;
+        expect(target).toBeDefined();
+        const result = await handleJourney(db, 'user', {
+            action: 'journey_practice',
+            topic: 'Life',
+            targetNodeId: target,
+            generation: 0
         }, async () => 'test-key');
         expect(result).toMatchObject({ questionRow: {
             id: 'issued',

@@ -3,7 +3,7 @@ import { LoginModal } from './components/auth/LoginModal';
 import { useAuth } from './context/AuthContext';
 import { AppDialogs } from './app/components/AppDialogs';
 import { AppFooter } from './app/components/AppFooter';
-import { AppHeader } from './app/components/AppHeader';
+import { Navbar } from './components/layout/Navbar';
 import { AppLoadingScreen } from './app/components/AppLoadingScreen';
 import { AppShell } from './app/components/AppShell';
 import { AppStatusAlerts } from './app/components/AppStatusAlerts';
@@ -11,6 +11,17 @@ import { AppViewNavigation } from './app/components/AppViewNavigation';
 import { ProductionPanel } from './app/components/ProductionPanel';
 import { useAppController } from './app/hooks/useAppController';
 import { AppWorkspace } from './app/views/AppWorkspace';
+import { KNOWLEDGE_RESOURCES } from './game/economy';
+import { nextGoalTopic } from './lib/kingdom/goals';
+import { ResourceBar } from './components/game/ResourceBar';
+
+function relevantResources(app: ReturnType<typeof useAppController>) {
+    const goal = app.goalPreference.goal;
+    const topic = goal ? nextGoalTopic(app.kingdom.state, goal) : undefined;
+    const relatedTopics = [topic, app.learning.currentQuestion?.topic, app.learning.pendingTopic];
+    return KNOWLEDGE_RESOURCES.filter(resource => relatedTopics.includes(resource.topic)
+        || app.learning.reward?.lines.some(line => line.key === resource.key)).map(resource => resource.key);
+}
 
 export const AppContent: React.FC = () => {
     const app = useAppController();
@@ -25,25 +36,27 @@ export const AppContent: React.FC = () => {
 
     return (
         <AppShell>
-            <AppHeader
-                state={app.kingdom.state}
-                unavailable={app.kingdom.unavailable}
-                onOpenSettings={app.dialogs.openSettings}
-                onOpenHistory={app.dialogs.openHistory}
-                onOpenConcepts={app.openConcepts}
-                onGoHome={app.learning.resetHome}
-                onResetProgress={() => void app.learning.resetProgress()}
-            />
-            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-                <ProductionPanel state={app.kingdom.state} unavailable={app.kingdom.unavailable} act={app.kingdom.act} />
+            <div className="sticky top-0 z-30 bg-[#0b1b2b]">
+                <Navbar
+                    onOpenSettings={app.dialogs.openSettings}
+                    onOpenHistory={app.dialogs.openHistory}
+                    onOpenConcepts={app.openConcepts}
+                    onGoHome={app.learning.resetHome}
+                />
                 <AppViewNavigation
                     view={app.navigation.view}
                     state={app.kingdom.state}
                     unavailable={app.kingdom.unavailable}
-                    isDemoUser={app.auth.isDemoUser}
                     castleActionAvailable={app.castleActionAvailable}
-                    onViewChange={app.navigation.setView}
-                />
+                    learning={app.learning.isLoadingQuestion ? 'preparing' : app.learning.currentQuestion && !app.learning.isAnswered ? 'ready' : undefined}
+                    onViewChange={app.navigation.selectTab}
+                >
+                    <ProductionPanel state={app.kingdom.state} unavailable={app.kingdom.unavailable} act={app.kingdom.act} />
+                </AppViewNavigation>
+                <ResourceBar state={app.kingdom.state} unavailable={app.kingdom.unavailable}
+                    topics={relevantResources(app)} />
+            </div>
+            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
                 <AppStatusAlerts
                     kingdomError={app.kingdom.error}
                     kingdomUnavailable={app.kingdom.unavailable}
@@ -62,7 +75,7 @@ export const AppContent: React.FC = () => {
                 onCloseSettings={app.dialogs.closeSettings}
                 onCloseHistory={app.dialogs.closeHistory}
                 onSelectHistory={app.learning.selectFromHistory}
-                onResetProgress={() => void app.learning.resetProgress()}
+                onResetProgress={app.learning.resetProgress}
             />
         </AppShell>
     );

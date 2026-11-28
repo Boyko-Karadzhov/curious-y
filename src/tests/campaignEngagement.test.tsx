@@ -1,15 +1,14 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useGoalQuestionWarmup } from '../app/hooks/useGoalQuestionWarmup';
-import { battleChange, battleImprovement } from '../lib/kingdom/battleDebrief';
-import { applyAction, newKingdom } from '../lib/kingdom/game';
-import { warmGoalQuestion } from '../services/backend';
+import { useInitialTreeWarmup } from '../app/hooks/useInitialTreeWarmup';
+import { battleChange, battleImprovement, equipReinforcement } from '../lib/kingdom/battleDebrief';
+import { applyAction, newKingdom, settleBattle, type Kingdom } from '../lib/kingdom/game';
+import { prepareInitialTree } from '../services/backend';
 import { learningPayloadFailure } from '../services/learningErrors';
-import type { Question } from '../types';
 import { pickDailyApplication } from '../../supabase/functions/_shared/dailyApplication';
 import { knowledgeGraph, type JourneyNode } from '../../supabase/functions/_shared/journey';
 
-vi.mock('../services/backend', () => ({ warmGoalQuestion: vi.fn() }));
+vi.mock('../services/backend', () => ({ prepareInitialTree: vi.fn() }));
 
 function learnedIdea(topic: string): JourneyNode {
     return {
@@ -23,22 +22,13 @@ function learnedIdea(topic: string): JourneyNode {
     };
 }
 
-const question: Question = {
-    id: 'warm-life',
-    topic: 'Life',
-    questionText: 'Why does a leaf need light?',
-    options: ['To make sugar', 'To absorb sound', 'To stop gas exchange', 'To create water'],
-    correctIndex: -1,
-    explanation: ''
-};
 
 describe('campaign session', () => {
-    it('consumes a prepared goal question once', async () => {
-        vi.mocked(warmGoalQuestion).mockResolvedValue(question);
-        const { result } = renderHook(() => useGoalQuestionWarmup('account', 'Life', 'first-goal'));
-        await waitFor(() => expect(warmGoalQuestion).toHaveBeenCalledOnce());
-        await expect(result.current('Life')).resolves.toBe(question);
-        await expect(result.current('Life')).resolves.toBeNull();
+    it('prepares both initial trees in the background without issuing a question', async () => {
+        renderHook(() => useInitialTreeWarmup('account', true));
+        await waitFor(() => expect(prepareInitialTree).toHaveBeenCalledTimes(2));
+        expect(prepareInitialTree).toHaveBeenNthCalledWith(1, 'Life', expect.any(Function));
+        expect(prepareInitialTree).toHaveBeenNthCalledWith(2, 'Earth & Space', expect.any(Function));
     });
 
     it('keeps parser details out of the player-facing retry', () => {
@@ -50,7 +40,7 @@ describe('campaign session', () => {
         const state = newKingdom();
         state.food = 0;
         state.tokens.Life = 5;
-        expect(battleImprovement(state).label).toBe('Build Farm for 8 Food');
+        expect(battleImprovement(state).label).toBe('Build Farm · 5 Essence');
         const built = applyAction(state, {
             type: 'building',
             id: 'farm'
@@ -59,7 +49,7 @@ describe('campaign session', () => {
         expect(battleImprovement(built).label).toBe('Recruit reinforcements');
     });
 
-    it('recognizes surviving longer against the same opponent', () => {
+    it('requires additional Keep damage to credit a better retry', () => {
         const before = {
             stage: 9,
             duration: 26,
@@ -69,11 +59,23 @@ describe('campaign session', () => {
             ...before,
             duration: 56
         };
-        expect(battleChange(after, before)).toBe('Your army lasted 30s longer than last attempt.');
+        expect(battleChange(after, before)).toBeNull();
         expect(battleChange({
             ...after,
             stage: 10
         }, before)).toBeNull();
+    });
+
+    it('reaches chapter 2 with Tier 1 recruits and the guaranteed Application upgrade', () => {
+        let state = chapterStarter();
+        for (let stage = 1; stage <= 10; stage++) {
+            state = playChapterStage(state, stage);
+        }
+
+        expect(applyAction(state, {
+            type: 'start',
+            stage: 11
+        }).battle?.stage).toBe(11);
     });
 
     it('prefers a past discovery that funds the goal and stops after an application that day', () => {
@@ -111,3 +113,51 @@ describe('campaign session', () => {
         }), day, 'Life')).toBeUndefined();
     });
 });
+
+function chapterStarter(): Kingdom {
+    const state = newKingdom();
+    const roster = ['militia', 'slinger', 'hatchling', 'medic', 'medic'] as const;
+    const ids = ['melee', 'range', 'swarm', 'healer-one', 'healer-two'] as const;
+    roster.forEach((unitId, index) => {
+        state.units[ids[index]] = {
+            unitId,
+            investedXP: 0,
+            locked: false
+        };
+    });
+    state.buildings.barracks = 1;
+    state.recruitCount.barracks = 2;
+    state.discovered = [...new Set(roster)];
+    state.armySlots = [...ids];
+    return state;
+}
+
+function playChapterStage(state: Kingdom, stage: number) {
+    if (stage === 4) {
+        const practiced = applyAction({
+            ...state,
+            castle: 2
+        }, {
+            type: 'answer',
+            id: 'chapter-application',
+            topic: 'Life',
+            correct: true,
+            application: true
+        });
+        expect(practiced.units['campaign-catapult']?.unitId).toBe('catapult');
+        state = applyAction(practiced, {
+            type: 'army',
+            slots: equipReinforcement(practiced, 'campaign-catapult')
+        });
+    }
+
+    const result = settleBattle(applyAction(state, {
+        type: 'start',
+        stage
+    }));
+    expect(result.battle?.result, `stage ${stage}`).toBe('victory');
+    return applyAction(result, {
+        type: 'collect-battle',
+        stage
+    });
+}

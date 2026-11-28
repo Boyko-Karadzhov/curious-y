@@ -1,4 +1,5 @@
-import { availableProduction, battleSeconds, eligibleUnit, recruitmentCost, unitDefinition, upgradeStatus, type Battle, type Kingdom } from './game';
+import { advanceBattle, availableProduction, battleSeconds, createBattle, eligibleUnit, replayBattle, recruitmentCost, tradeCost, unitDefinition, upgradeStatus, type ArmySlots, type Battle, type Fighter, type Kingdom } from './game';
+import { classDamageMultiplier } from '../../../supabase/functions/_shared/units';
 import { trainingSuggestion } from './unitTraining';
 
 export function battleOutcome(battle: Battle) {
@@ -17,15 +18,50 @@ export function battleChange(current: BattleOutcome, previous?: BattleOutcome) {
     }
 
     const damage = current.damage - previous.damage;
-    const duration = Math.round(current.duration - previous.duration);
-    return damage > 0 ? `${damage} more damage to the enemy Keep than last attempt.`
-        : duration > 0 ? `Your army lasted ${duration}s longer than last attempt.` : null;
+    return damage > 0 ? `${damage} more damage to the enemy Keep than last attempt.` : null;
+}
+
+export function battleLoadoutChanged(state: Kingdom, battle: Battle) {
+    const next = createBattle(state, battle.stage);
+    return next.playerMaxHp !== battle.playerMaxHp || JSON.stringify(next.config.slots) !== JSON.stringify(battle.config.slots)
+        || next.config.rulesVersion !== battle.config.rulesVersion;
+}
+
+function furthestAlly(fighters: readonly Fighter[]) {
+    return fighters.reduce<Fighter | undefined>((furthest, fighter) =>
+        fighter.side === 'player' && (!furthest || fighter.x > furthest.x) ? fighter : furthest, undefined);
+}
+
+function blockingEnemy(fighters: readonly Fighter[], ally: Fighter) {
+    return fighters.reduce<Fighter | undefined>((closest, fighter) =>
+        fighter.side === 'enemy' && Math.abs(fighter.x - ally.x) <= Math.max(ally.range, fighter.range) + 2
+        && (!closest || Math.abs(fighter.x - ally.x) < Math.abs(closest.x - ally.x)) ? fighter : closest, undefined);
+}
+
+export function battleFrontline(battle: Battle) {
+    const furthest = {
+        distance: 5,
+        enemy: undefined as Fighter | undefined
+    };
+    advanceBattle(replayBattle(battle), Math.round(battle.elapsed / battle.config.stepSeconds), current => {
+        const ally = furthestAlly(current.fighters);
+        if (ally && ally.x >= furthest.distance) {
+            furthest.distance = ally.x;
+            furthest.enemy = blockingEnemy(current.fighters, ally) ?? furthest.enemy;
+        }
+    });
+    return {
+        progress: Math.max(0, Math.min(100, Math.round((furthest.distance - 5) / 90 * 100))),
+        enemy: furthest.enemy?.kind,
+    };
 }
 
 type Improvement = {
     label: string;
     reason: string;
-    destination: 'army' | 'farm' | 'barracks' | 'collect' | 'learn' | 'roster';
+    destination: 'army' | 'farm' | 'barracks' | 'collect' | 'learn' | 'roster' | 'application' | 'market';
+    copy?: string;
+    slot?: number;
 };
 
 function classOf(unitId: Parameters<typeof unitDefinition>[0]) {
@@ -55,8 +91,8 @@ function recruitImprovement(state: Kingdom): Improvement | undefined {
             id: 'farm'
         }).ready;
         return ready ? {
-            label: 'Build Farm for 8 Food',
-            reason: 'Your first harvest buys one recruitment pack.',
+            label: 'Build Farm · 5 Essence',
+            reason: 'The first harvest gives you 8 Food, enough for one recruitment pack.',
             destination: 'farm'
         }
             : {
@@ -69,38 +105,88 @@ function recruitImprovement(state: Kingdom): Improvement | undefined {
     return undefined;
 }
 
-export function battleImprovement(state: Kingdom): Improvement {
-    const spare = Object.entries(state.units).filter(([id]) => eligibleUnit(state, id) && !state.armySlots.includes(id)).map(([, unit]) => unit);
+function equipImprovement(state: Kingdom, spare: [string, Kingdom['units'][string]][], enemy?: Fighter['kind']): Improvement | undefined {
+    const catapult = spare.find(([, unit]) => unit.unitId === 'catapult');
+    if (catapult && state.cleared < 10) {
+        return swapAdvice(state, catapult, 'The Catapult can hit grouped defenders and deal extra damage to the Keep.');
+    }
+
     if (spare.length && state.armySlots.includes(null)) {
         return {
             label: 'Equip another unit',
             reason: 'An unused recruit can fill an empty deployment slot.',
-            destination: 'army'
+            destination: 'army',
+            slot: state.armySlots.indexOf(null)
         };
     }
 
-    const swarm = state.battle?.config.enemy.units.some(unit => classOf(unit.id) === 'swarm');
-    const siege = state.armySlots.some(id => id && classOf(state.units[id].unitId) === 'siege');
-    if (swarm && !siege && spare.some(unit => classOf(unit.unitId) === 'siege')) {
-        return {
-            label: 'Equip a siege unit',
-            reason: 'The opponent fields swarms. Siege attacks can hit several creatures at once.',
-            destination: 'army'
-        };
+    const counter = enemy && spare.find(([, unit]) => classDamageMultiplier(unit.unitId, enemy) > 1
+        && !state.armySlots.some(id => id && classOf(state.units[id].unitId) === classOf(unit.unitId)));
+    return counter && enemy ? swapAdvice(state, counter, `${unitDefinition(counter[1].unitId).name} deals extra damage to ${unitDefinition(enemy).name}.`) : undefined;
+}
+
+function swapAdvice(state: Kingdom, [copy, unit]: [string, Kingdom['units'][string]], reason: string): Improvement {
+    return {
+        label: `Equip ${unitDefinition(unit.unitId).name}`,
+        reason,
+        destination: 'army',
+        copy,
+        slot: reinforcementSlot(state)
+    };
+}
+
+function reinforcementSlot(state: Kingdom) {
+    const empty = state.armySlots.indexOf(null);
+    if (empty !== -1) {
+        return empty;
     }
 
+    const replaced = state.armySlots.map((id, slot) => ({
+        slot,
+        unit: id ? state.units[id] : undefined
+    }))
+        .sort((a, b) => Number(b.unit?.unitId === 'medic') - Number(a.unit?.unitId === 'medic') ||
+            (a.unit?.investedXP ?? 0) - (b.unit?.investedXP ?? 0) || b.slot - a.slot)[0];
+    return replaced.slot;
+}
+
+export function equipReinforcement(state: Kingdom, id: string, slot = reinforcementSlot(state)): ArmySlots {
+    const slots = [...state.armySlots] as ArmySlots;
+    slots[slot] = id;
+    return slots;
+}
+
+function trainingImprovement(state: Kingdom): Improvement | undefined {
     const training = trainingSuggestion(state, true);
     if (training && training.after.level > training.before.level) {
         return {
             label: `Train ${training.name}`,
-            reason: 'Your spare copies can raise this equipped unit by a level.',
+            reason: `${training.donors.length} spare copies will raise your ${training.name} to level ${training.after.level}.`,
             destination: 'roster'
         };
     }
+}
 
-    return recruitImprovement(state) ?? {
+export function battleImprovement(state: Kingdom, enemy?: Fighter['kind'], application = false): Improvement {
+    const spare = Object.entries(state.units).filter(([id]) => eligibleUnit(state, id) && !state.armySlots.includes(id));
+    return equipImprovement(state, spare, enemy) ?? (application ? {
+        label: 'Earn a Catapult',
+        reason: 'Apply an idea you learned to earn a siege unit.',
+        destination: 'application',
+    } : undefined) ?? trainingImprovement(state) ?? recruitImprovement(state) ?? marketImprovement(state) ?? {
         label: 'Review your army',
         reason: spare.length ? 'Try another class against the opponent’s lineup.' : 'Check which unit classes the opponent fields before your next lineup change.',
         destination: 'army'
     };
+}
+
+function marketImprovement(state: Kingdom): Improvement | undefined {
+    const cost = recruitmentCost('barracks').Food ?? 0;
+    if (state.buildings.market && state.gold >= tradeCost('gold', 'food', cost, state.buildings.market)) {
+        return {
+            label: 'Trade for Food',
+            reason: 'Your Gold can buy enough Food to recruit again.',
+            destination: 'market'
+        };
+    }
 }

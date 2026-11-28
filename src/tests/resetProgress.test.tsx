@@ -130,25 +130,9 @@ describe('Reset Progress Functionality', () => {
     });
 
     describe('Navbar Component', () => {
-        it('renders Reset Progress button when onResetProgress prop is provided', () => {
-            const onReset = vi.fn();
-            render(
-                <AuthProvider>
-                    <SettingsProvider>
-                        <Navbar
-                            onOpenSettings={vi.fn()}
-                            onOpenHistory={vi.fn()}
-                            onResetProgress={onReset}
-                        />
-                    </SettingsProvider>
-                </AuthProvider>
-            );
-
-            const resetBtn = screen.getByRole('button', { name: /Reset Progress/i });
-            expect(resetBtn).toBeInTheDocument();
-
-            fireEvent.click(resetBtn);
-            expect(onReset).toHaveBeenCalledTimes(1);
+        it('keeps reset controls out of the main navbar', () => {
+            render(<AuthProvider><SettingsProvider><Navbar onOpenSettings={vi.fn()} onOpenHistory={vi.fn()} /></SettingsProvider></AuthProvider>);
+            expect(screen.queryByRole('button', { name: /Reset Progress/i })).not.toBeInTheDocument();
         });
     });
 
@@ -226,8 +210,10 @@ describe('Reset Progress Functionality', () => {
                 })
             );
 
+            const onClose = vi.fn();
             const onResetMock = vi.fn().mockImplementation(async () => {
                 await resetUserProgress(testUserId);
+                return true;
             });
 
             render(
@@ -235,7 +221,7 @@ describe('Reset Progress Functionality', () => {
                     <SettingsProvider>
                         <SettingsModal
                             isOpen={true}
-                            onClose={vi.fn()}
+                            onClose={onClose}
                             onResetProgress={onResetMock}
                         />
                     </SettingsProvider>
@@ -252,7 +238,7 @@ describe('Reset Progress Functionality', () => {
 
             await waitFor(() => {
                 expect(onResetMock).toHaveBeenCalled();
-                expect(screen.getByText(/Reset!/i)).toBeInTheDocument();
+                expect(onClose).toHaveBeenCalledOnce();
             });
         });
     });
@@ -315,7 +301,7 @@ describe('Reset Progress Functionality', () => {
     });
 
     describe('App Full Integration', () => {
-        it('resets user progress when clicking Reset Progress from Navbar in App', async () => {
+        it('resets user progress when clicking Reset Progress in Settings', async () => {
             render(
                 <AuthProvider>
                     <SettingsProvider>
@@ -336,7 +322,7 @@ describe('Reset Progress Functionality', () => {
                 expect(screen.getByText(/What will you discover/i)).toBeInTheDocument();
             });
 
-            // Find Reset Progress button in Navbar
+            fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
             const resetBtn = screen.getByRole('button', { name: /Reset Progress/i });
             expect(resetBtn).toBeInTheDocument();
 

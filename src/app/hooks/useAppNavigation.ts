@@ -9,6 +9,16 @@ export function useAppNavigation(settingsOpen: boolean) {
     const upgradeDestination = useRef('kingdom-castle');
     const battleDestination = useRef('kingdom-battle');
 
+    const selectTab = (next: AppView) => {
+        if (next !== view) {
+            setView(next);
+            window.scrollTo({
+                top: 0,
+                behavior: 'instant'
+            });
+        }
+    };
+
     const openBattle = (slot?: number) => {
         battleDestination.current = slot === undefined ? 'kingdom-battle' : `army-square-${slot}`;
         setView('battle');
@@ -46,6 +56,7 @@ export function useAppNavigation(settingsOpen: boolean) {
 
     return {
         view,
+        selectTab,
         setView,
         openBattle,
         navigateUpgrade,

@@ -20,6 +20,7 @@ export type LearningPath = LearningShortcut
       topic: string
   }
   | { kind: 'random' }
+  | { kind: 'campaign' }
   | {
       kind: 'daily';
       goal?: ProgressionGoal
@@ -70,7 +71,7 @@ function validSavedPath(path: LearningPath): LearningPath | null {
         };
     }
 
-    if (path.kind === 'random') {
+    if (path.kind === 'random' || path.kind === 'campaign') {
         return { kind: 'random' };
     }
 
@@ -238,6 +239,13 @@ function conceptStep(path: Extract<LearningPath, { kind: 'concept' }>, graph?: J
 
 /** Re-evaluate the original destination after collecting, without changing the saved goal. */
 export function nextLearningStep(path: LearningPath, state: Kingdom, graph?: JourneyView): LearningStep {
+    if (path.kind === 'campaign') {
+        return {
+            path,
+            done: 'Your practice is complete. Return to Battle to continue the campaign.'
+        };
+    }
+
     if (path.kind === 'daily') {
         return {
             path,

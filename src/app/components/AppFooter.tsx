@@ -8,7 +8,7 @@ export function AppFooter({ isDemoUser }: { isDemoUser: boolean }) {
                     <span>Knowledge builds the kingdom</span>
                 </div>
                 <div className="text-slate-400">
-                    {isDemoUser ? 'Explorer demo · Sample learning' : 'Server-verified learning · Powered by Gemini'}
+                    {isDemoUser ? 'Explorer Demo · Castle progress saves to this browser.' : 'Server-verified learning · Powered by Gemini'}
                 </div>
             </div>
         </footer>
