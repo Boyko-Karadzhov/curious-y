@@ -1,6 +1,8 @@
 import balance from './game-balance.json' with { type: 'json' };
 import { UNITS, initialUnitProgress, unitDefinition, type UnitId, type UnitProgress, type AbilityDefinition, type SplashAttack } from './units.ts';
 import { resolveRosterCombat } from './unitCombat.ts';
+import { campaignVolleyDamage, castleVolleyDamage, validCastleDefense, type CastleDefense, type CastleVolleys } from './castleDefense.ts';
+export { castleVolleyDamage } from './castleDefense.ts';
 import { FORGE, emptyForge, forgeLevel, rollEquipment, equipmentKey, equipmentSellGold, applyEquipment, validForge, type ForgeState, type EquipmentVisual } from './forge.ts';
 export * from './forge.ts';
 export * from './units.ts';
@@ -123,6 +125,12 @@ export const BATTLE_RULES = {
         fieldLimit: ARMY_LIMIT,
         tempo: balance.battle.tempo
     },
+    16: {
+        maxSeconds: 450,
+        stepSeconds: 0.25,
+        fieldLimit: ARMY_LIMIT,
+        tempo: 1 / 3
+    },
 } as const;
 export type RulesVersion = keyof typeof BATTLE_RULES;
 export const CURRENT_RULES: RulesVersion = balance.battle.currentRules as RulesVersion;
@@ -178,13 +186,13 @@ export const BUILDING_DEFINITIONS: readonly BuildingDefinition[] = [
         cost: balance.building.academy.cost
     },
     {
-        id: 'treasury',
-        name: balance.building.treasury.name,
-        unlock: balance.building.treasury.unlock,
-        cap: balance.building.treasury.cap,
-        branch: 'Economy',
+        id: 'watchtower',
+        name: balance.building.watchtower.name,
+        unlock: balance.building.watchtower.unlock,
+        cap: balance.building.watchtower.cap,
+        branch: 'Defense',
         mode: 'purchase',
-        cost: balance.building.treasury.cost
+        cost: balance.building.watchtower.cost
     },
     {
         id: 'forge',
@@ -271,7 +279,6 @@ export interface Tribute {
     claimed: boolean;
     paid: number
 }
-export const dailyTribute = (territories: number, treasury: number) => Math.floor(territories * balance.economy.dailyProduction.tributePerTerritory * (100 + treasuryPercent(treasury)) / 100);
 export function refreshTribute(s: Kingdom, now: string) {
     const day = utcDay(now);
     if (s.tribute.day !== day) {
@@ -304,7 +311,6 @@ function recordVictory(state: Kingdom, battle: Battle) {
     rewardVictory(state, battle);
 }
 
-export const treasuryPercent = (level: number) => Math.max(0, Math.min(balance.building.treasury.cap, level)) * balance.economy.treasury.goldPercentPerLevel;
 export const keepAppearance = (level: number) => ['Outpost', 'Fortified Keep', 'Citadel', 'Grand Citadel', 'Crown Keep'][level - 1];
 // Unit identity and combat data are independent of construction identity.
 export type ArmySlots = [string | null, string | null, string | null, string | null, string | null];
@@ -336,6 +342,7 @@ export interface EffectiveUnit extends UnitEffects {
   castleMultiplier: number;
 }
 export interface BattleConfiguration {
+  castleDefense?: CastleDefense;
   towers?: TowerProgress;
   keepLevel?: number;
   reward?: {
@@ -379,7 +386,7 @@ export interface Fighter extends UnitEffects {
   speed: number;
   castleMultiplier: number;
 }
-export interface Battle {
+interface BattleOutcome {
   // Present on battles resolved before playback. Identity distinguishes retries
   // of the same stage; seed and frozen config are the complete replay inputs.
   id?: string;
@@ -388,19 +395,23 @@ export interface Battle {
   rewardCollected: boolean;
   config: BattleConfiguration;
   stage: number;
+  playerHp: number;
+  playerMaxHp: number;
+  enemyHp: number;
+  enemyMaxHp: number;
+  result: 'victory' | 'defeat' | 'draw' | null;
+}
+interface BattleRuntime {
   elapsed: number;
   nextSpawn: Partial<Record<string, number>>;
   nextEnemy: number;
   spawned: number;
   playerSpawned: number;
   nextId: number;
-  playerHp: number;
-  playerMaxHp: number;
-  enemyHp: number;
-  enemyMaxHp: number;
   fighters: Fighter[];
-  result: 'victory' | 'defeat' | 'draw' | null;
+  castleVolleys?: CastleVolleys;
 }
+export type Battle = BattleOutcome & BattleRuntime;
 
 // Keep the original array order for ties, without allocating and sorting an
 // opponents array for every fighter on every simulation step.
@@ -574,7 +585,7 @@ export function newKingdom(): Kingdom {
         buildings: {
             barracks: 0,
             academy: 0,
-            treasury: 0,
+            watchtower: 0,
             forge: 0,
             farm: 0,
             smelter: 0,
@@ -703,7 +714,7 @@ export const unitStats = (id: UnitId, level: number, rulesVersion: RulesVersion 
     };
 };
 
-export function effectDescription(id: BuildingId, level: number): string {
+export function effectDescription(id: BuildingId, level: number, keepLevel = 1): string {
     if (!level) {
         return 'Not built';
     }
@@ -716,8 +727,8 @@ export function effectDescription(id: BuildingId, level: number): string {
         return 'Recruit three independent copies from all five classes. Every ten recruitments improves tier odds.';
     }
 
-    if (id === 'treasury') {
-        return `+${treasuryPercent(level)}% daily tribute (rounded down)`;
+    if (id === 'watchtower') {
+        return `${castleVolleyDamage(keepLevel, level)} damage to the closest enemy`;
     }
 
     if (id === 'farm') {
@@ -806,20 +817,22 @@ function battleConfiguration(s: Kingdom, stage: number, rulesVersion: RulesVersi
     const rules = BATTLE_RULES[rulesVersion];
     const modifiers = { ...NO_BATTLE_MODIFIERS };
     const baseGold = battleGoldReward(stage);
-    const percent = rulesVersion >= 13 ? 0 : rulesVersion >= 3 ? treasuryPercent(s.buildings.treasury) : 0;
-    const bonusGold = Math.floor(baseGold * percent / 100);
     return {
         rulesVersion,
         maxSeconds: rules.maxSeconds,
         stepSeconds: rules.stepSeconds,
         fieldLimit: rules.fieldLimit,
+        ...(rulesVersion >= 16 ? { castleDefense: {
+            player: castleVolleyDamage(s.castle, s.buildings.watchtower),
+            enemy: campaignVolleyDamage(stage)
+        } } : {}),
         ...(rulesVersion >= 3 ? {
             keepLevel: s.castle,
             reward: {
                 baseGold,
-                treasuryPercent: percent,
-                bonusGold,
-                totalGold: baseGold + bonusGold
+                treasuryPercent: 0,
+                bonusGold: 0,
+                totalGold: baseGold
             }
         } : {}),
         ...(rulesVersion >= 4 ? { towers: structuredClone(s.towers) } : {}),
@@ -989,6 +1002,7 @@ function tickBattle(b: Battle) {
 /** Reconstruct time zero from persisted inputs, never today's army or tuning. */
 export function replayBattle(battle: Battle): Battle {
     const b = structuredClone(battle);
+    delete b.castleVolleys;
     return {
         ...b,
         elapsed: 0,
@@ -1292,6 +1306,22 @@ function applyExistingAction(state: Kingdom, action: Exclude<Action, { type: 'co
 type IntegerCheck = (n: number, min: number, max?: number) => boolean;
 type FiniteCheck = (n: number, min: number, max?: number) => boolean;
 
+function replaceTreasury(s: Kingdom) {
+    const buildings = s.buildings as Kingdom['buildings'] & { treasury?: number };
+    if (!buildings || !Object.prototype.hasOwnProperty.call(buildings, 'treasury')) {
+        return s;
+    }
+
+    const { treasury, ...current } = buildings;
+    return {
+        ...s,
+        buildings: {
+            ...current,
+            watchtower: current.watchtower ?? treasury!
+        }
+    };
+}
+
 function readKingdom(raw: string, unreadable: string): Kingdom {
     let s: Kingdom;
     try {
@@ -1321,7 +1351,7 @@ function readKingdom(raw: string, unreadable: string): Kingdom {
         };
     }
 
-    return s;
+    return replaceTreasury(s);
 }
 
 function validateKingdomFields(s: Kingdom, integer: IntegerCheck, validTowers: (t: TowerProgress | undefined) => boolean, unreadable: string) {
@@ -1395,7 +1425,7 @@ function validateBattleSave(s: Kingdom, integer: IntegerCheck, finite: FiniteChe
 
     const rules = c && BATTLE_RULES[c.rulesVersion];
     const { validAbility, validEffects, validEquipment, validUnit } = battleValidators(c, integer, finite);
-    requireRule(!!rules && (b.id === undefined || typeof b.id === 'string' && b.id.length > 0 && b.id.length <= 128)
+    requireRule(!!rules && validCastleDefense(b) && (b.id === undefined || typeof b.id === 'string' && b.id.length > 0 && b.id.length <= 128)
     && (c.rulesVersion < 5 || integer(b.seed!, 0, 4294967295)) && (c.rulesVersion < 4 || validTowers(c.towers)) && c.maxSeconds === rules.maxSeconds && c.stepSeconds === rules.stepSeconds && c.fieldLimit === rules.fieldLimit
     && Array.isArray(c.slots) && c.slots.length === (c.rulesVersion >= 9 ? ARMY_SLOTS : 4) && c.slots.every(u => u === null || validUnit(u))
     && c.slots.some(u => u !== null) && (c.rulesVersion >= 13 || new Set(c.slots.filter(u => u !== null).map(u => u.id)).size === c.slots.filter(u => u !== null).length)

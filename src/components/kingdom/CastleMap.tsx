@@ -17,10 +17,10 @@ const plots: Record<BuildingId, {
         y: 24,
         color: '#83a45a'
     },
-    treasury: {
+    watchtower: {
         x: 38,
         y: 19,
-        color: '#c49743'
+        color: '#537da8'
     },
     academy: {
         x: 86,

@@ -258,7 +258,7 @@ describe('Merged server learning → Phase I journey', () => {
     });
     it('never imports editable Demo progress into a signed-in account', async () => {
         const fake = newKingdom(); fake.castle = 5;
-        fake.buildings.farm = 4; fake.buildings.treasury = 5; fake.buildings.academy = 5;
+        fake.buildings.farm = 4; fake.buildings.watchtower = 5; fake.buildings.academy = 5;
         localStorage.setItem(`curious_y_phase1_v1_${userId}`, JSON.stringify(fake));
         vi.mocked(getServerKingdom).mockResolvedValue({
             state: newKingdom(),

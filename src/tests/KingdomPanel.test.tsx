@@ -60,7 +60,7 @@ describe('Battle controls', () => {
             buildings: {
                 ...ready().buildings,
                 academy: 1,
-                treasury: 1
+                watchtower: 1
             }
         };
         const select = vi.fn(); const props = {
@@ -77,11 +77,11 @@ describe('Battle controls', () => {
         fireEvent.click(screen.getByRole('button', { name: 'War Academy · Level 1' }));
         expect(screen.getByRole('button',{name:/^Shield wall/})).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Build Library|Build Forge/ })).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Treasury · Level 1' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Set Treasury goal' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Watchtower · Level 1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Set Watchtower goal' }));
         expect(select).toHaveBeenCalledWith({
             type: 'building',
-            id: 'treasury',
+            id: 'watchtower',
             level: 2
         });
         state = applyAction(state, {
@@ -89,7 +89,7 @@ describe('Battle controls', () => {
             stage: 1
         });
     state.battle!.enemyHp = 0; state = applyAction(state, { type: 'tick' });
-    state.buildings.treasury = 5;
+    state.buildings.watchtower = 5;
     state = applyAction(state, {
         type: 'collect-battle',
         stage: 1

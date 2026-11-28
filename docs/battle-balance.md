@@ -1,5 +1,11 @@
 # Battle balance
 
+## Castle defense in rules 16
+
+Each defended castle fires up to six volleys per battle. It fires on entry into the last 20 units of the field and reloads in 0.6 playback seconds. The closest enemy takes full damage and up to two other enemies take half. Siege units can normally attack from outside volley range. Player volley damage is `(18 + 12 × Watchtower level) × 3^(Keep level−1)`. Enemy castles gain the basic volley in Chapter 2, scaling with chapter tier through tier 5.
+
+Across the 75 canonical two-pack armies at 1-10, a Keep 2 with a level 1 Watchtower increased victories from 31 with defense disabled to 42 with six volleys. The six-volley run had no timeouts. Uncapped fire produced 26 timeouts and increased mean playback from 42.4 to 61.5 seconds. Keep 1 retained 68 wins at 1-2 and two at 1-9, with no timeouts in either set.
+
 ## Chapter 1 in rules 15
 
 Stages 1-2 and 1-3 use 1.4× enemy health, damage, and healing relative to rules 13. The multiplier rises through Chapter 1, with 1-9 tuned to 1.7× and the finale to 1.85×. Recruit timing, the opening battle, later chapters, and frozen battles retain their previous tuning.

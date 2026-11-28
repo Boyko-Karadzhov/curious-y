@@ -36,7 +36,7 @@ export function ProductionPanel({ state, unavailable, act }: {
             <Coins aria-hidden="true" size={15} />{busy ? 'Collecting…' : 'Collect all'}
         </button>}
         <HelpTip label="How income and offline rewards work">
-            <p>{BASE_GOLD} base Gold + {dailyTribute(state.cleared, state.buildings.treasury)} territory Gold daily. {ready.gold + ready.battle} ready.</p>
+            <p>{BASE_GOLD} base Gold + {dailyTribute(state.cleared)} territory Gold daily. {ready.gold + ready.battle} ready.</p>
             <p>{state.buildings.farm * FOOD_PER_FARM_LEVEL} Food daily from the Farm. {ready.food} ready.</p>
             <p>{state.buildings.smelter} Metal per minute from the Smelter. {ready.metal} ready.</p>
             <p>Gold and Food refresh at 00:00 UTC. Metal stores up to 24 hours of production.</p>

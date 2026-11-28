@@ -42,14 +42,14 @@ describe('Progression goals use committed Kingdom rules', () => {
     it('blocks an affordable upgrade during battle, then navigates to the normal upgrade control after retreat', async () => {
         const p = props(); p.goal = {
             type: 'building',
-            id: 'treasury',
+            id: 'watchtower',
             level: 2
         };
         p.state.castle = 2; p.state.buildings.barracks = 1; p.state.units.militia={
             unitId:'militia',
             investedXP:0,
             locked:false
-        }; p.state.buildings.treasury=1;p.state.tokens['Society & History']=40;p.state.tokens['Mathematics & Logic']=40;p.state.gold = p.state.lifetimeGold = 80; p.state.tokens.Physics = 20;
+        }; p.state.buildings.watchtower=1;p.state.tokens['Society & History']=40;p.state.tokens['Mathematics & Logic']=40;p.state.gold = p.state.lifetimeGold = 80; p.state.tokens.Physics = 20;
         p.state.armySlots = ['militia', null, null, null, null];
         p.state = applyAction(p.state, {
             type: 'start',
@@ -57,21 +57,21 @@ describe('Progression goals use committed Kingdom rules', () => {
         });
         const app = render(<ProgressionGoalCard {...p} />);
         expect(screen.getByRole('status')).toHaveTextContent('Affordable. Finish or retreat');
-        expect(screen.getByRole('button', { name: /Go to Treasury/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Go to Watchtower/ })).toBeDisabled();
         fireEvent.click(screen.getByRole('button', { name: 'Return to battle' }));
         expect(p.onBattle).toHaveBeenCalledOnce();
         p.state = applyAction(p.state, { type: 'retreat' });
         app.rerender(<ProgressionGoalCard {...p} />);
-        await userEvent.click(screen.getByRole('button', { name: /Go to Treasury/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Go to Watchtower/ }));
         expect(p.onNavigateUpgrade).toHaveBeenCalledWith({
             type: 'building',
-            id: 'treasury'
+            id: 'watchtower'
         });
         // A successful callback alone is not proof of committed ownership.
         expect(screen.queryByText(/Goal complete!/)).not.toBeInTheDocument();
         p.state = applyAction(p.state, {
             type: 'building',
-            id: 'treasury'
+            id: 'watchtower'
         });
         app.rerender(<ProgressionGoalCard {...p} />);
         expect(screen.getByRole('status')).toHaveTextContent('Goal complete!');
@@ -152,10 +152,10 @@ describe('Progression goals use committed Kingdom rules', () => {
     it('links Gold deficits to battle requirements, the next stage, or the active battle', () => {
         const p = props(); p.goal = {
             type: 'building',
-            id: 'treasury',
+            id: 'watchtower',
             level: 2
         };
-        p.state.castle = 2; p.state.buildings.treasury = 1;
+        p.state.castle = 2; p.state.buildings.watchtower = 1;
         const app = render(<ProgressionGoalCard {...p} />);
         fireEvent.click(screen.getByRole('button', { name: 'View battle requirements' }));
         expect(p.onBattle).toHaveBeenCalledOnce();

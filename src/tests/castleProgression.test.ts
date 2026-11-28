@@ -100,10 +100,10 @@ describe('Castle progression contracts', () => {
     });
 
     it('resets legacy military state without repricing independent buildings or wallets', () => {
-        const s=ready();s.buildings.treasury=3;const next=parseKingdom(JSON.stringify({
+        const s=ready();s.buildings.watchtower=3;const next=parseKingdom(JSON.stringify({
             ...s,
             version:2
-        }));expect(next.units).toEqual({});expect(next.buildings.barracks).toBe(0);expect(next.buildings.treasury).toBe(0);expect(next.gold).toBe(s.gold);expect(next.battle).toBeNull();
+        }));expect(next.units).toEqual({});expect(next.buildings.barracks).toBe(0);expect(next.buildings.watchtower).toBe(0);expect(next.gold).toBe(s.gold);expect(next.battle).toBeNull();
     });
 
     it('heals actual damage with finite budgets, no healer chains, overheal, Keep healing or resurrection', () => {
@@ -158,8 +158,8 @@ describe('Castle progression contracts', () => {
         expect(parseKingdom(JSON.stringify(end))).toEqual(end);
     });
 
-    it('credits the frozen Treasury amount during live catch-up and never pays again', () => {
-        const s = ready(); s.buildings.treasury = 1;
+    it('credits the frozen Watchtower amount during live catch-up and never pays again', () => {
+        const s = ready(); s.buildings.watchtower = 1;
         let battle = applyAction(s, {
             type: 'start',
             stage: 1
@@ -176,7 +176,7 @@ describe('Castle progression contracts', () => {
         expect(battle.battle!.result).toBe('victory');
         const upgraded = applyAction(battle, {
             type: 'building',
-            id: 'treasury'
+            id: 'watchtower'
         });
         const paid = applyAction(parseKingdom(JSON.stringify(upgraded)), {
             type: 'collect-battle',

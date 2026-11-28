@@ -1,6 +1,7 @@
 import balance from './game-balance.json' with { type: 'json' };
 import type { Battle, Fighter } from './kingdom.ts';
 import { UNIT_TAGS, classDamageMultiplier } from './units.ts';
+import { resolveCastleDefense } from './castleDefense.ts';
 
 export function rosterTarget(f: Fighter, fighters: readonly Fighter[]) {
     const enemies = fighters.filter(t => t.side !== f.side && t.hp > 0);
@@ -191,5 +192,6 @@ export function resolveRosterCombat(b: Battle, dt: number) {
         resolveFighter(b, field, fighter, dt);
     }
 
+    resolveCastleDefense(b, field.damage);
     b.fighters = b.fighters.map(f => applyEffects(field, f)).filter(f => f.hp > 0);
 }

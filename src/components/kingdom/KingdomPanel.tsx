@@ -96,11 +96,11 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                     <div className="castle-detail-art">{spec ? <BuildingVisual id={spec.id} /> : <KeepVisual level={state.castle} />}</div>
                     {!spec ? <><p className="font-bold">{keepAppearance(level)} · {castleHp(level)} castle HP</p><p className="mt-2 text-sm text-slate-600">Your Keep unlocks construction. Learning resources fund upgrades; Food recruits units and Metal forges equipment.</p>{level < cap && <p className="mt-3 text-sm text-emerald-800">Next: +{castleHp(level + 1) - castleHp(level)} castle HP ({castleHp(level + 1)} total){BUILDING_DEFINITIONS.some(b => b.unlock === level + 1) && ` · unlocks ${BUILDING_DEFINITIONS.filter(b => b.unlock === level + 1).map(b => b.name).join(', ')}`}</p>}</> : <>
                         {military && stats && level === 0 && <><p className="text-sm font-bold">{military.unit} · Spawns every {stats.spawnInterval}s</p><p className="mt-1 text-xs text-slate-500">{UNITS.find(u => u.id === military.unitId)!.role}</p><p className="mt-3 text-sm">{stats.hp} HP · {unitDamagePerSecond(stats)} damage/sec</p></>}
-                        {!military && <p className="mt-3 text-sm text-slate-700">Current: {effectDescription(spec.id, level)}</p>}
-                        {!military && spec.id !== 'forge' && level < cap && <p className="mt-2 text-sm text-emerald-800">Next: {effectDescription(spec.id, level + 1)}</p>}
+                        {!military && <p className="mt-3 text-sm text-slate-700">Current: {effectDescription(spec.id, level, state.castle)}</p>}
+                        {!military && spec.id !== 'forge' && level < cap && <p className="mt-2 text-sm text-emerald-800">Next: {effectDescription(spec.id, level + 1, Math.max(state.castle, status.requiredCastle))}</p>}
 
                         {spec.id === 'market' && level > 0 && <MarketPanel state={state} perform={act} blocked={blocked} />}
-                        {spec.id === 'treasury' && <p className="mt-3 text-xs text-slate-500">Adds 2% to territory Gold per level, up to 10%. Collect 100 base Gold plus territory income each UTC day.</p>}
+                        {spec.id === 'watchtower' && <p className="mt-3 text-xs text-slate-500">The Keep fires up to six volleys per battle, each hitting up to three nearby enemies. The second and third targets take half damage. Upgrading your Keep or Watchtower strengthens each volley.</p>}
                     </>}
                     {spec?.id === 'farm' && level === 0 && <p className="mt-2 text-sm text-emerald-800">The first harvest adds 8 Food as soon as you build.</p>}
                     {spec && isRecruitingBuilding(spec.id) && level > 0 && <RecruitmentPanel key={spec.id} state={state} id={spec.id} blocked={blocked} perform={act} onEquipped={onPrepareArmy} />}

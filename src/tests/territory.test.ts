@@ -23,7 +23,7 @@ describe('Territory tribute', () => {
         let s=newKingdom();s.cleared=2;s=applyAction(s,{type:'collect-production'},at('2026-09-08T23:59:59Z'));
         expect(availableProduction(s,'2026-09-09T00:00:00Z').gold).toBe(120);
         s=applyAction(s,{type:'collect-production'},at('2026-09-20T12:00:00Z'));
-        expect(s.gold).toBe(240);expect(s.tribute.paid).toBe(120);expect(dailyTribute(10,5)).toBe(110);
+        expect(s.gold).toBe(240);expect(s.tribute.paid).toBe(120);expect(dailyTribute(10)).toBe(100);
     });
     it('credits battle Gold automatically while keeping tribute separately collectable', () => {
         let s=newKingdom();s.buildings.barracks=1;s.units.a={

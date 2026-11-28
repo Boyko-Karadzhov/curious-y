@@ -139,7 +139,7 @@ function BattleResult({ props }: { props: Props }) {
             {onboarding || <>
                 <h2 className={`text-2xl font-black ${result === 'victory' ? 'text-amber-300' : 'text-white'}`}>{title}</h2>
                 {completedChapter
-                    ? <p className="mt-2 text-sm font-bold text-white">{state.cleared} territories conquered · {dailyTribute(state.cleared, state.buildings.treasury)} daily Gold</p>
+                    ? <p className="mt-2 text-sm font-bold text-white">{state.cleared} territories conquered · {dailyTribute(state.cleared)} daily Gold</p>
                     : <p className="mt-1 text-xs text-slate-300">{result === 'victory' ? `Stage ${stageLabel(battle.stage)} conquered · +10 daily tribute · Next: ${stageLabel(nextStage)}` : `Stage ${stageLabel(nextStage)}`}</p>}
                 <p data-battle-gold className="mt-2 text-sm font-bold text-amber-300">{result === 'victory' ? `+${pendingReward ? reward.totalGold : battle.paidGold ?? reward.totalGold} Gold ${pendingReward ? 'ready to collect' : 'earned'}` : `Victory reward: ${reward.totalGold} Gold`}</p>
                 {reward.bonusGold > 0 && <p className="mt-1 text-xs text-amber-200">{reward.baseGold} base + {reward.bonusGold} Treasury ({reward.treasuryPercent}%) · fixed at battle start</p>}

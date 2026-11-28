@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyAction, newKingdom, parseKingdom, ARMY_LIMIT, BUILDINGS, unitStats, type Kingdom } from '../lib/kingdom/game';
+import { applyAction, newKingdom, parseKingdom, ARMY_LIMIT, BUILDINGS, CURRENT_RULES, unitStats, type Kingdom } from '../lib/kingdom/game';
 import { changeKingdom, loadKingdom, resetKingdom } from '../lib/kingdom/storage';
 function ready() {
     let s=newKingdom();s.tokens.Life=13;s.tokens['Earth & Space']=13;s=applyAction(s,{
@@ -87,7 +87,7 @@ describe('Permanent recruitment and battle lifecycle',()=>{
             const next=applyAction(s,{type:'tick'});expect(applyAction(parseKingdom(JSON.stringify(s)),{type:'tick'})).toEqual(next);s=next;
         }
 
-        expect(s.battle!.fighters.some(f=>f.side==='player')).toBe(true);expect(s.battle!.config.rulesVersion).toBe(15);
+        expect(s.battle!.fighters.some(f=>f.side==='player')).toBe(true);expect(s.battle!.config.rulesVersion).toBe(CURRENT_RULES);
         expect(()=>applyAction(s,{type:'castle'})).toThrow(/battle/);expect(()=>applyAction(s,{
             type:'army',
             slots:[null,null,null,null,null]

@@ -5,6 +5,7 @@ import { Maximize, Minimize, Smartphone } from 'lucide-react';
 import { useBattleExpansion } from './useBattleExpansion';
 import { KeepVisual } from '../kingdom/KeepVisual';
 import { battleTheme } from '../../lib/kingdom/battleArt';
+import { CastleVolleyArrows } from './CastleVolleyArrows';
 
 /** React owns accessible status; the canvas owns presentation between snapshots. */
 export const Battlefield = memo(function Battlefield({ battle, running, children }: {
@@ -52,6 +53,7 @@ export const Battlefield = memo(function Battlefield({ battle, running, children
                 <div className="battle-keep battle-keep-home"><KeepVisual compact level={battle.config.keepLevel ?? Math.max(1, Math.min(5, Math.round((battle.playerMaxHp - 240) / 120) + 1))} /></div>
                 <div className="battle-keep battle-keep-enemy"><KeepVisual compact enemy level={1} stage={battle.stage} /></div>
                 <canvas ref={canvas} className="absolute inset-x-0 bottom-16 h-64 w-full" aria-hidden="true" />
+                {running && <CastleVolleyArrows battle={battle} />}
             </div>
             {children}
         </div>

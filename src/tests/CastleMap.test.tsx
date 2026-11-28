@@ -33,22 +33,22 @@ describe('Interactive Castle map', () => {
             ...rich(),
             castle: 4
         };
-        state.buildings.treasury = 1;
+        state.buildings.watchtower = 1;
         const handlers = props();
         const view = render(<KingdomPanel {...handlers} state={state} />);
         expect(screen.getByRole('button', { name: 'Your Keep · Level 4' })).toHaveAccessibleDescription('Upgrade available');
         expect(within(screen.getByRole('button', { name: /^Upgrade Castle/ })).getByTitle('Upgrade available')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Treasury · Level 1' }));
-        expect(within(screen.getByRole('button', { name: /^Upgrade Treasury/ })).getByTitle('Upgrade available')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Watchtower · Level 1' }));
+        expect(within(screen.getByRole('button', { name: /^Upgrade Watchtower/ })).getByTitle('Upgrade available')).toBeInTheDocument();
         view.rerender(<KingdomPanel {...handlers} state={{
             ...state,
             castle: 5,
             buildings: {
                 ...state.buildings,
-                treasury: 5
+                watchtower: 5
             }
         }} />);
-        expect(screen.getByRole('button', { name: 'Treasury at max level' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Watchtower at max level' })).toBeDisabled();
         expect(screen.queryByTitle('Upgrade available')).not.toBeInTheDocument();
     });
 
@@ -123,12 +123,12 @@ describe('Interactive Castle map', () => {
     it('opens details when a goal focuses a plot and supports keyboard activation and return to the map', async () => {
         const user = userEvent.setup();
         render(<KingdomPanel {...props()} state={rich()} />);
-        const plot = document.getElementById('kingdom-building-treasury')!;
+        const plot = document.getElementById('kingdom-building-watchtower')!;
         act(() => plot.focus());
         expect(plot).toHaveFocus();
-        expect(screen.getByRole('region', { name: 'Treasury details' })).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Watchtower details' })).toBeInTheDocument();
         await user.keyboard('{Enter}');
-        expect(screen.getByRole('region', { name: 'Treasury details' })).toHaveFocus();
+        expect(screen.getByRole('region', { name: 'Watchtower details' })).toHaveFocus();
         fireEvent.click(screen.getByRole('button', { name: /Back to Castle map/ }));
         expect(plot).toHaveFocus();
     });

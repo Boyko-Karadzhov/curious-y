@@ -1,14 +1,14 @@
-# Territory progression — state 11, battle rules 14
+# Territory progression — state 11
 
-Learn across related subjects, recruit copies at one Hall, equip up to five copies, and conquer permanent territory. Recruitment and equipment are the two randomized collections. The Keep, Treasury, War Academy, Library and Knowledge Towers provide permanent progression.
+Learn across related subjects, recruit copies at one Hall, equip up to five copies, and conquer permanent territory. Recruitment and equipment are the two randomized collections. The Keep, Watchtower, War Academy, Library and Knowledge Towers provide permanent progression.
 
 ## Territory and daily tribute
 
-Each first-time stage victory adds one territory. Daily tribute is `floor(territories × 10 × (100 + 2 × Treasury level) / 100)` Gold. One correct answer pays today's tribute automatically; a wrong answer leaves the player free to try another question. Resource Collect remains a separate, idempotent learning reward action. Neither Treasury construction nor clicking Collect is required for tribute.
+Each first-time stage victory adds one territory. Collect all pays 100 base Gold plus 10 Gold per conquered territory once per UTC day. Collecting a learning reward is a separate action.
 
-Days reset at **00:00 UTC**. Only today's income is available: absent days do not accumulate or reduce savings, territory or lifetime Gold. The first conquest starts income immediately, including when the player already answered correctly today. Further conquests join the next day's territory count. A Treasury upgrade affects future unpaid tribute; it does not reopen an already paid day.
+Days reset at **00:00 UTC**. Only today's income is available. Missed days leave savings, territory and lifetime Gold intact. Conquests increase the next available collection.
 
-First-time victories separately pay `60 + 10 × (stage − 1)` Gold on battle collection. Treasury no longer boosts that payment. Gold funds permanent kingdom upgrades; lifetime Gold counts all earned tribute, victory rewards and equipment sales, and never decreases when spending. It is a personal score, without a shared leaderboard.
+First-time victories separately pay `60 + 10 × (stage − 1)` Gold. Gold funds permanent kingdom upgrades. Lifetime Gold counts all earned tribute, victory rewards and equipment sales and never decreases when spending.
 
 ## Related resource recipes
 
@@ -20,7 +20,7 @@ First-time victories separately pay `60 + 10 × (stage − 1)` Gold on battle co
 | Forge one equipment item | 8 Force + 8 Reagents | Physics + Chemistry |
 | Upgrade Keep from level L | 40L Gold + 10L Insight + 10L Influence | Mind & Behavior + Society & History; cap 5 |
 | War Academy level 1 / 2 | 30 / 60 Gold + 10 / 20 each Runes and Logic Cores | Mathematics & Logic + Computer Science; Keep 2 |
-| Treasury next level N | 40N Gold | Keep at least max(2,N); cap 5 |
+| Watchtower next level N | 40N Gold | Keep at least max(2,N), cap 5 |
 
 There is no resource exchange. Library milestones and eight Knowledge Towers retain their learning-based progression. The former Range, Stable and Workshop plots are removed from the current map.
 

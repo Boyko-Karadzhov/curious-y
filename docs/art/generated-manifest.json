@@ -100,9 +100,9 @@
     "source": "docs/art/buildings/library-source.png"
   },
   {
-    "id": "treasury",
+    "id": "watchtower",
     "kind": "building",
-    "source": "docs/art/buildings/treasury-source.png"
+    "source": "docs/art/buildings/watchtower-source.png"
   },
   {
     "id": "academy",

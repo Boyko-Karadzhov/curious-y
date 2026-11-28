@@ -184,6 +184,40 @@
 .battle-keep-enemy { right: 10%; transform: translateX(50%); }
 .battle-keep img { transform: scale(2.5); transform-origin: 50% 100%; }
 .battle-keep-home img { transform: scale(-2.5, 2.5); }
+.castle-volley-arrows, .castle-volley-flight {
+  position: absolute;
+  bottom: 64px;
+  height: 256px;
+  pointer-events: none;
+}
+.castle-volley-arrows { inset-inline: 0; }
+.castle-volley-flight {
+  bottom: 0;
+  --from: 0%;
+  --to: 100%;
+  --facing: 1;
+}
+.castle-volley-flight[data-side="enemy"] {
+  --from: 100%;
+  --to: 0%;
+  --facing: -1;
+}
+.castle-volley-flight img {
+  position: absolute;
+  width: 26px;
+  max-width: none;
+  transform: translate(-50%, -50%) scaleX(var(--facing));
+  animation: castle-volley-flight 260ms linear forwards;
+}
+@keyframes castle-volley-flight {
+  0% { left: var(--from); top: 90px; }
+  40% { top: 78px; }
+  99% { opacity: 1; }
+  100% { left: var(--to); top: var(--hit-height); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .castle-volley-arrows { display: none; }
+}
 @media (max-width: 639px) {
   /* Keep a fighting lane between the full-size gates on narrow screens. */
   .battle-keep-home { left: calc(10% - clamp(0px, 192px - 30vw, 90px)); }

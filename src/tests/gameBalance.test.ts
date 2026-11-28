@@ -39,7 +39,7 @@ it('spends named resources from their matching topic balances', () => {
 });
 
 it('starts with every configured resource amount', () => {
-    expect(Object.keys(balance.economy).sort()).toEqual(['startingResources', 'battleRewards', 'dailyProduction', 'treasury', 'trade'].sort());
+    expect(Object.keys(balance.economy).sort()).toEqual(['startingResources', 'battleRewards', 'dailyProduction', 'trade'].sort());
     const starting = balance.economy.startingResources;
     const names = ['Gold', 'Food', 'Metal', ...KNOWLEDGE_RESOURCES.map(resource => resource.name)];
     expect(Object.keys(starting).sort()).toEqual(names.sort());

@@ -1,10 +1,10 @@
 # Castle progression — state 11
 
-The map contains the Keep, Recruitment Hall, Forge, War Academy, Treasury and Library, with eight separate Knowledge Towers. See [territory progression](territory-progression.md) for current costs, resource pairs, doctrine modifiers and daily income.
+The map contains the Keep, Recruitment Hall, Forge, War Academy, Watchtower, Farm, Smelter and Market, with eight separate Knowledge Towers. See [territory progression](territory-progression.md) for current costs, resource pairs, doctrine modifiers and daily income.
 
-The Keep starts at level 1 and caps at 5. An upgrade from level L costs 40L Gold and 10L each Insight / Influence. HP is `(240 + 120 × (level−1)) × 3^(level−1)`. Keep 2 unlocks Forge, War Academy and Treasury. Hall and Forge levels grow every ten uses, capped at 100; their levels improve roll odds. War Academy caps at 2 and unlocks doctrine choices. Treasury caps at Keep/5 and adds 2% daily tribute per level.
+The Keep starts at level 1 and caps at 5. An upgrade from level L costs 40L Gold and 10L each Insight / Influence. HP is `(240 + 120 × (level−1)) × 3^(level−1)`. Keep 2 unlocks Forge, War Academy, Watchtower and Market. Hall and Forge levels grow every ten uses, capped at 100, improving roll odds. War Academy caps at 2 and unlocks doctrine choices. Watchtower levels cap at the Keep level and increase castle volley damage.
 
-Gold is earned from territory tribute, first-victory rewards and equipment sales. Lifetime Gold preserves earned score after spending. Treasury is never a prerequisite for income; it no longer adds to battle victory rewards.
+Gold is earned from daily base income, territory tribute, first-victory rewards and equipment sales. Lifetime Gold preserves earned score after spending.
 
 Goals direct the player to missing resources for construction, the next recruitment pack and permanent upgrades. Resource pairs span related subjects; no exchange bypasses subject requirements. Army composition and doctrine changes apply between battles. Battle Start freezes combat effects.
 

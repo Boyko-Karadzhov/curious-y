@@ -5,6 +5,7 @@ export const BASE_GOLD = balance.economy.dailyProduction.baseGold;
 export const FOOD_PER_FARM_LEVEL = balance.economy.dailyProduction.foodPerFarmLevel;
 export const METAL_PER_MINUTE_PER_LEVEL = balance.economy.dailyProduction.metalPerMinutePerLevel;
 export const utcDay = (now: string = new Date().toISOString()) => now.slice(0, 10);
+export const dailyTribute = (territories: number) => territories * balance.economy.dailyProduction.tributePerTerritory;
 
 export function availableProduction(state: Kingdom, now: string = new Date().toISOString()) {
     const food = state.buildings.farm > 0 && state.production.foodDay !== utcDay(now)
@@ -13,7 +14,7 @@ export function availableProduction(state: Kingdom, now: string = new Date().toI
     const metal = state.buildings.smelter > 0
         ? Math.min(state.buildings.smelter * balance.economy.dailyProduction.metalStorageMinutes, state.production.metalStored + minutes * state.buildings.smelter * METAL_PER_MINUTE_PER_LEVEL) : 0;
     const gold = state.tribute.day !== utcDay(now) || !state.tribute.claimed
-        ? BASE_GOLD + Math.floor(state.cleared * balance.economy.dailyProduction.tributePerTerritory * (100 + Math.min(balance.building.treasury.cap, state.buildings.treasury) * balance.economy.treasury.goldPercentPerLevel) / 100) : 0;
+        ? BASE_GOLD + dailyTribute(state.cleared) : 0;
     const battle = state.battle?.result === 'victory' && !state.battle.rewardCollected
         ? state.battle.config.reward?.totalGold ?? 0 : 0;
     return {

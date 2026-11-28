@@ -11,7 +11,7 @@ export function equippedKingdom(stage = 1, units: UnitId[] = ['militia']): Kingd
     state.buildings = {
         barracks: 1,
         academy: 1,
-        treasury: 0,
+        watchtower: 0,
         farm: 0,
         smelter: 0,
         market: 0,

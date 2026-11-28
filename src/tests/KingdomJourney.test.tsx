@@ -426,7 +426,7 @@ describe('Playable Phase I journey', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Start battle' }));
         await waitFor(() => expect(loadKingdom(userId).cleared).toBe(1));
         expect(loadKingdom(userId).gold).toBe(60);
-        expect(loadKingdom(userId).buildings.treasury).toBe(0);
+        expect(loadKingdom(userId).buildings.watchtower).toBe(0);
         fireEvent.click(await screen.findByRole('button', { name: 'Show result' }));
         expect(await screen.findByRole('region', { name: 'First conquest recap' })).toHaveTextContent('captured its first territory');
     }
@@ -616,7 +616,7 @@ describe('Playable Phase I journey', () => {
         await earthLifeAnswers();
         expect(screen.getByRole('region', { name: 'Resources' })).toHaveTextContent('Essence');
         fireEvent.click(screen.getByRole('button', { name: 'Castle · Level 1' }));
-        expect(screen.queryByText('Topic treasury')).not.toBeInTheDocument();
+        expect(screen.queryByText('Topic watchtower')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Exchange/ })).not.toBeInTheDocument();
         expect(screen.getByText('Explorer Demo · Castle progress saves to this browser.')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Forge · Keep 2 required' }));
