@@ -5,7 +5,7 @@ import { startJourney } from './fixtures/journeyUI';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { practiceJourney, submitServerAnswer, AnswerResult, getServerKingdom, commandServerKingdom, getServerPendingReward, collectServerReward, getServerGoal, setServerGoal, GoalSnapshot, resetServerProgress } from '../services/backend';
+import { practiceJourney, warmGoalQuestion, submitServerAnswer, AnswerResult, getServerKingdom, commandServerKingdom, getServerPendingReward, collectServerReward, getServerGoal, setServerGoal, GoalSnapshot, resetServerProgress } from '../services/backend';
 import * as supabaseConfig from '../lib/supabase';
 import { loadKingdom } from '../lib/kingdom/storage';
 import { useKingdom } from '../lib/kingdom/useKingdom';
@@ -38,6 +38,7 @@ vi.mock('../context/SettingsContext', () => ({ useSettings: () => preferences })
 vi.mock('../services/backend', () => ({
     generateJourneyQuestion: vi.fn(),
     practiceJourney: vi.fn(),
+    warmGoalQuestion: vi.fn().mockResolvedValue(null),
     getKnowledgeGraph: vi.fn(),
     getServerJourney: vi.fn(),
     nextServerJourney: vi.fn(),
@@ -684,6 +685,19 @@ describe('Merged server learning → Phase I journey', () => {
             };
             return server;
         });
+    });
+
+    it('opens the server-issued goal question that was prepared during onboarding', async () => {
+        vi.mocked(warmGoalQuestion).mockResolvedValueOnce({
+            ...question,
+            topic: 'Life'
+        });
+        render(<App />);
+        const start = await screen.findByRole('button', { name: 'Learn Earth & Life' });
+        await waitFor(() => expect(warmGoalQuestion).toHaveBeenCalledWith('Life', expect.any(Function)));
+        fireEvent.click(start);
+        await screen.findByRole('button', { name: /It changes velocity/ });
+        expect(practiceJourney).not.toHaveBeenCalled();
     });
 
     it.each([

@@ -3,13 +3,15 @@ import { Action, Kingdom, RecruitingBuilding, recruitmentCost, recruitmentOdds, 
 import { AvailableActionIndicator } from './AvailableActionIndicator';
 import { availableCastleAction } from '../../lib/kingdom/availability';
 import { UnitPortrait } from './UnitPortrait';
+import { EquipStarterArmy } from './EquipStarterArmy';
 import './recruitment.css';
 
-export function RecruitmentPanel({ state, id, blocked, perform }: {
+export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
   state: Kingdom;
   id: RecruitingBuilding;
   blocked: boolean;
   perform: (action: Action) => Promise<boolean>;
+  onEquipped?: () => void;
 }) {
     const [busy,setBusy] = useState(false);
     const [result,setResult] = useState<Kingdom['lastResult']>(null);
@@ -63,5 +65,6 @@ export function RecruitmentPanel({ state, id, blocked, perform }: {
             <div className="flex gap-2">{result.recruits.map((r,i) => <div key={r.id} className={`recruit-reveal flex flex-1 flex-col items-center rounded-xl border p-2 ${r.discovered ? 'border-amber-500 bg-amber-100' : 'border-slate-300'}`} style={{animationDelay:`${i*60}ms`}}><UnitPortrait id={r.unitId} size={48}/><strong className="text-xs">{unitDefinition(r.unitId).name}</strong><span className="text-xs">Tier {unitDefinition(r.unitId).tier} · Level 1</span>{r.discovered && <span className="text-xs font-bold">New discovery!</span>}</div>)}</div>
             <p className="mt-3 text-sm font-bold">Three copies added to your collection. Prepare your army to equip them.</p>
         </div>}
+        <EquipStarterArmy state={state} blocked={blocked || busy} perform={perform} onEquipped={onEquipped} />
     </section>;
 }

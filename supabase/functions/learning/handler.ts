@@ -6,6 +6,7 @@ import { getKingdom, runKingdomCommand } from './actions/kingdomActions.ts';
 import { answerQuestion, collectReward, deleteQuestion, pendingReward, resetProgress } from './actions/questions.ts';
 import { chat } from './actions/chat.ts';
 import { journey } from './actions/journeys.ts';
+import { InvalidLearningMaterial } from './structured.ts';
 
 type ActionHandler = (context: ActionContext) => Promise<unknown>;
 
@@ -115,7 +116,9 @@ function errorResponse(error: unknown) {
     }
 
     console.error(error);
-    const message = error instanceof Error ? error.message : 'Unexpected server error.';
+    const message = error instanceof InvalidLearningMaterial
+        ? 'We could not prepare valid learning material. Your progress is saved. Please retry.'
+        : error instanceof Error ? error.message : 'Unexpected server error.';
     return jsonResponse({ error: message }, 500);
 }
 

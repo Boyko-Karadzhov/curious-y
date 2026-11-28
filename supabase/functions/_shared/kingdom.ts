@@ -1056,6 +1056,7 @@ function upgradeBuilding(state: Kingdom, id: BuildingId, now: string) {
 
     if (id === 'farm' && !state.buildings.farm) {
         state.production.foodDay = utcDay(now);
+        state.food += balance.economy.dailyProduction.foodPerFarmLevel;
     }
 
     spend(state, cost);

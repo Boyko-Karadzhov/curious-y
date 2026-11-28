@@ -12,6 +12,10 @@ export const missingGeminiKey = () => new LearningRequestError(
 
 // Older deployments return messages without error codes, including key errors as HTTP 500.
 function describeFailure(message: string, status?: number): LearningRequestError {
+    if (/could not prepare valid learning material/i.test(message)) {
+        return new LearningRequestError('The question couldn’t be prepared. Your progress is saved. Try again.');
+    }
+
     if (/^Question (?:has )?expired[.!]?$/i.test(message.trim())) {
         return new LearningRequestError('This question has expired. Get a fresh question to keep learning.', false, true);
     }

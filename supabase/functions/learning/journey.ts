@@ -5,6 +5,7 @@ import { randomItem } from './curriculumRules.ts';
 import { createRpc, loadGraph, type Database, type LearningContext } from './learningContext.ts';
 import { expandCurriculum } from './expandCurriculum.ts';
 import { issueQuestion } from './issueQuestion.ts';
+import { dailyCandidates, dailyTarget } from '../_shared/dailyApplication.ts';
 export { savedGraph } from './learningContext.ts';
 export { validateJourneyQuestion } from './questionContent.ts';
 
@@ -56,6 +57,17 @@ async function handleQuestion(context: LearningContext, nodeId: unknown) {
     });
 }
 
+async function handleDailyApplication(context: LearningContext, nodeId: unknown) {
+    const graph = knowledgeGraph(await loadGraph(context.rpc));
+    const day = new Date().toISOString().slice(0, 10);
+    const node = dailyCandidates(graph, day).find(candidate => candidate.id === nodeId);
+    if (!node) {
+        throw new Error('Today’s application is unavailable. Choose a topic to keep learning.');
+    }
+
+    return issueQuestion(context, dailyTarget(node.id));
+}
+
 export async function handleJourney(db: Database, userId: string, body: Record<string, unknown>, getKey: () => Promise<string>) {
     const context = {
         rpc: createRpc(db, userId),
@@ -70,7 +82,7 @@ export async function handleJourney(db: Database, userId: string, body: Record<s
     }
 
     if (body.action === 'journey_question') {
-        return handleQuestion(context, body.nodeId);
+        return body.daily === true ? handleDailyApplication(context, body.nodeId) : handleQuestion(context, body.nodeId);
     }
 
     throw new Error('Unknown learning action.');

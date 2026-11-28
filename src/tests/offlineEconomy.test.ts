@@ -15,6 +15,18 @@ const funded = () => {
     return state;
 };
 
+function buildProduction() {
+    const now = at('2026-09-20T12:00:00Z');
+    const state = applyAction(funded(), {
+        type: 'building',
+        id: 'farm'
+    }, now);
+    return applyAction(state, {
+        type: 'building',
+        id: 'smelter'
+    }, now);
+}
+
 describe('offline economy', () => {
     it('starts with two recruitments and three forges worth of supplies', () => {
         const state = newKingdom();
@@ -23,21 +35,14 @@ describe('offline economy', () => {
     });
 
     it('replaces missed Farm days and caps Smelter storage at 24 hours', () => {
-        let state = funded();
-        state = applyAction(state, {
-            type: 'building',
-            id: 'farm'
-        }, at('2026-09-20T12:00:00Z'));
-        state = applyAction(state, {
-            type: 'building',
-            id: 'smelter'
-        }, at('2026-09-20T12:00:00Z'));
+        let state = buildProduction();
+        expect(state.food).toBe(24);
         expect(availableProduction(state, '2026-09-20T23:59:00Z').food).toBe(0);
         expect(availableProduction(state, '2026-09-21T00:00:00Z').food).toBe(8);
         expect(availableProduction(state, '2026-09-23T12:00:00Z').food).toBe(8);
         expect(availableProduction(state, '2026-09-23T12:00:00Z').metal).toBe(1440);
         state = applyAction(state, { type: 'collect-production' }, at('2026-09-23T12:00:00Z'));
-        expect([state.gold, state.food, state.metal]).toEqual([100, 24, 1464]);
+        expect([state.gold, state.food, state.metal]).toEqual([100, 32, 1464]);
         expect(availableProduction(state, '2026-09-23T12:01:00Z').metal).toBe(1);
         expect(availableProduction(state, '2026-09-23T12:01:00Z').food).toBe(0);
         state = applyAction(state, { type: 'collect-production' }, at('2026-09-23T12:01:00Z'));

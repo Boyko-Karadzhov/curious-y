@@ -22,6 +22,10 @@ function questionContext(node: ConceptNode, step: Exclude<JourneyStep, { kind: '
             return intuitionQuestionContext(node);
         }
 
+        if (step.dimension === 'application') {
+            return `Knowledge dimension: Real-world uses\nSource material: ${node.dimensions.application}\nUse one concrete everyday situation and ask the learner to apply the idea to make one prediction or explain one result. Use four short choices and explain the answer in one or two sentences.`;
+        }
+
         return `Knowledge dimension: ${DIMENSIONS[step.dimension].label}\nKnowledge to question: ${node.dimensions[step.dimension]}`;
     }
 

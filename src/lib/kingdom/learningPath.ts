@@ -21,6 +21,10 @@ export type LearningPath = LearningShortcut
   }
   | { kind: 'random' }
   | {
+      kind: 'daily';
+      goal?: ProgressionGoal
+  }
+  | {
       kind: 'concept';
       topic: string;
       nodeId: string
@@ -59,6 +63,13 @@ function validShortcut(path: LearningPath): LearningPath | null {
 }
 
 function validSavedPath(path: LearningPath): LearningPath | null {
+    if (path.kind === 'daily') {
+        return {
+            kind: 'daily',
+            goal: parseGoal(path.goal) ?? undefined
+        };
+    }
+
     if (path.kind === 'random') {
         return { kind: 'random' };
     }
@@ -227,6 +238,13 @@ function conceptStep(path: Extract<LearningPath, { kind: 'concept' }>, graph?: J
 
 /** Re-evaluate the original destination after collecting, without changing the saved goal. */
 export function nextLearningStep(path: LearningPath, state: Kingdom, graph?: JourneyView): LearningStep {
+    if (path.kind === 'daily') {
+        return {
+            path,
+            done: 'Today’s example is complete.'
+        };
+    }
+
     if (path.kind === 'random') {
         return { path };
     }

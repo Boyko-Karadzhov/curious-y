@@ -8,6 +8,7 @@ import { useProgressionGoal } from '../../lib/kingdom/useProgressionGoal';
 import { useAppDialogs } from './useAppDialogs';
 import { useAppNavigation } from './useAppNavigation';
 import { useLearningSession } from './useLearningSession';
+import { usePreviousBattle } from './usePreviousBattle';
 
 export function useAppController() {
     const auth = useAuth();
@@ -15,6 +16,7 @@ export function useAppController() {
     const dialogs = useAppDialogs();
     const navigation = useAppNavigation(dialogs.settingsOpen);
     const kingdom = useKingdom(auth.user?.id, auth.isDemoUser);
+    const previousBattle = usePreviousBattle(kingdom.state.battle);
     const goalPreference = useProgressionGoal(
         auth.user?.id,
         kingdom.state,
@@ -31,6 +33,7 @@ export function useAppController() {
         setView: navigation.setView,
         openSettings: dialogs.openSettings,
         closeHistory: dialogs.closeHistory,
+        goal: goalPreference.loaded ? goalPreference.goal : undefined,
     });
 
     const learnForGoal = (topic?: TopicName, shortcut?: LearningShortcut) => {
@@ -39,7 +42,6 @@ export function useAppController() {
         }
 
         navigation.focusLearn();
-        learning.resetHome();
         const path = shortcut ?? (goalPreference.goal
             ? {
                 kind: 'goal' as const,
@@ -60,6 +62,7 @@ export function useAppController() {
         dialogs,
         navigation,
         kingdom,
+        previousBattle,
         goalPreference,
         learning,
         learnForGoal,

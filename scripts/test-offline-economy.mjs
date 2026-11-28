@@ -24,10 +24,10 @@ async function commit(rpc, user, command) {
 export async function testOfflineEconomy({ db, rpc, check }) {
   const user = await prepare(db);
   const collected = await commit(rpc, user, { type: 'collect-production' });
-  check([collected.state.gold, collected.state.food, collected.state.metal], [100, 24, 1464]);
+  check([collected.state.gold, collected.state.food, collected.state.metal], [100, 32, 1464]);
   check(collected.state.tribute.paid, 100);
   const traded = await commit(rpc, user, { type: 'trade', from: 'gold', to: 'food', amount: 2 });
-  check([traded.state.gold, traded.state.food], [80, 26]);
+  check([traded.state.gold, traded.state.food], [80, 34]);
   const knowledge = await commit(rpc, user, { type: 'trade', from: 'Life', to: 'Chemistry', amount: 2 });
   check([knowledge.state.tokens.Life, knowledge.state.tokens.Chemistry], [91, 97]);
   assert.throws(() => game.applyAction(knowledge.state, { type: 'trade', from: 'gold', to: 'Life', amount: 1 }), /Invalid Market trade/);

@@ -17,14 +17,19 @@ const brokenMarkdownEscapes = /[\u0000-\u0009\u000B\u000C\u000E-\u001F]|\r(?!\n)
 export const validMarkdown = (value: unknown, max: number): value is string =>
     nonempty(value, max) && !brokenMarkdownEscapes.test(value);
 
-/** Generate once and reject malformed JSON without another model call. */
+export class InvalidLearningMaterial extends Error {
+    constructor(cause: unknown) {
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        super(`We could not prepare valid learning material (${reason}). Your progress is saved. Please retry.`);
+    }
+}
+
 export async function structured<T>(key: string, prompt: string, schema: Record<string, unknown>, validate: (value: unknown) => T,
     constrained = true, profile: GeminiProfile = 'standard'): Promise<T> {
     const candidate = await callGemini(key, prompt, schema, constrained, profile);
     try {
         return validate(JSON.parse(candidate));
     } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`We could not prepare valid learning material (${reason}). Your progress is saved. Please retry.`);
+        throw new InvalidLearningMaterial(error);
     }
 }

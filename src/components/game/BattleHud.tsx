@@ -2,6 +2,14 @@ import { CSSProperties, ReactNode, useRef, useState } from 'react';
 import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, createBattle, Kingdom, battleReward, hasBattleReward, stageLabel } from '../../lib/kingdom/game';
 import { UnitPortrait } from '../kingdom/UnitPortrait';
 import { collectGold } from './collectResources';
+import { battleChange, battleOutcome, type BattleOutcome } from '../../lib/kingdom/battleDebrief';
+
+export type BattleCoach = {
+    previous?: BattleOutcome;
+    label: string;
+    reason: string;
+    improve: () => void;
+};
 
 interface Props {
   state: Kingdom;
@@ -12,23 +20,29 @@ interface Props {
   perform: (action: Action) => Promise<boolean>;
   onLearn: () => void;
   firstArmyPrompt?: ReactNode;
+  coach?: BattleCoach;
+  victoryRecap?: ReactNode;
 }
 
-export function BattleHud({ state, battle, active, blocked, unavailable, perform, onLearn, firstArmyPrompt }: Props) {
-    const actionPending = useRef(false);
-    const [collecting, setCollecting] = useState(false);
-    const allies = active ? battle.fighters.filter(f => f.side === 'player') : [];
-    const hasArmy = state.armySlots.some(id => id !== null);
+function battleOverlay({ state, battle, active, unavailable, firstArmyPrompt }: Props) {
     const preview = createBattle(state);
-    const spawnBattle = active ? battle : preview;
-    const nextStage = state.cleared + 1;
     const result = state.battle?.result;
     const pendingReward = hasBattleReward(state);
-    const onboarding = !state.battle && !unavailable ? firstArmyPrompt : null;
-    const reward = battleReward(result === 'victory' ? battle : preview);
-    const actionLabel = pendingReward ? 'Collect' : !state.battle ? 'Start battle' : result === 'victory' ? 'Next battle' : 'Retry';
-    const title = result === 'victory' ? 'Territory conquered!' : result === 'defeat' ? 'Defeat' : result === 'draw' ? 'Draw' : 'Ready for battle?';
+    return {
+        result,
+        pendingReward,
+        hasArmy: state.armySlots.some(Boolean),
+        spawnBattle: active ? battle : preview,
+        onboarding: !state.battle && !unavailable ? firstArmyPrompt : null,
+        reward: battleReward(result === 'victory' ? battle : preview),
+        actionLabel: pendingReward ? 'Collect' : !state.battle ? 'Start battle' : result === 'victory' ? 'Next battle' : 'Retry',
+        title: result === 'victory' ? 'Territory conquered!' : result === 'defeat' ? 'Defeat' : result === 'draw' ? 'Draw' : 'Ready for battle?'
+    };
+}
 
+function useBattleAction({ state, battle, blocked, perform }: Props, pendingReward: boolean) {
+    const actionPending = useRef(false);
+    const [collecting, setCollecting] = useState(false);
     const handleAction = async (source: HTMLButtonElement) => {
         if (blocked || actionPending.current) {
             return;
@@ -47,7 +61,7 @@ export function BattleHud({ state, battle, active, blocked, unavailable, perform
             } else {
                 await perform({
                     type: 'start',
-                    stage: nextStage
+                    stage: state.cleared + 1
                 });
             }
         } finally {
@@ -55,6 +69,19 @@ export function BattleHud({ state, battle, active, blocked, unavailable, perform
             setCollecting(false);
         }
     };
+
+    return {
+        collecting,
+        handleAction
+    };
+}
+
+export function BattleHud(props: Props) {
+    const { state, battle, active, blocked, unavailable, perform, onLearn, coach, victoryRecap } = props;
+    const { hasArmy, spawnBattle, result, pendingReward, onboarding, reward, actionLabel, title } = battleOverlay(props);
+    const { collecting, handleAction } = useBattleAction(props, pendingReward);
+    const allies = active ? battle.fighters.filter(f => f.side === 'player') : [];
+    const nextStage = state.cleared + 1;
 
     return <>
         <div className="battle-health absolute inset-x-3 top-3 z-10 grid grid-cols-2 gap-3 sm:gap-20">
@@ -98,18 +125,35 @@ export function BattleHud({ state, battle, active, blocked, unavailable, perform
             <div role="dialog" aria-label={onboarding ? 'Build Recruitment Hall' : title} className={`w-full rounded-2xl border border-white/20 bg-slate-950/95 p-4 text-center text-white shadow-2xl ${onboarding ? 'max-w-sm' : 'max-w-md sm:p-5'}`}>
                 {onboarding || <>
                     <h2 className={`text-2xl font-black ${result === 'victory' ? 'text-amber-300' : 'text-white'}`}>{title}</h2>
-                    <p className="mt-1 text-xs text-slate-300">{result === 'victory' ? `Stage ${stageLabel(battle.stage)} conquered · +10 daily tribute · Next: ${stageLabel(nextStage)}` : `Stage ${stageLabel(nextStage)}${result ? ' · Strengthen your army and try again' : ''}`}</p>
+                    <p className="mt-1 text-xs text-slate-300">{result === 'victory' ? `Stage ${stageLabel(battle.stage)} conquered · +10 daily tribute · Next: ${stageLabel(nextStage)}` : `Stage ${stageLabel(nextStage)}`}</p>
                     <p data-battle-gold className="mt-2 text-sm font-bold text-amber-300">{result === 'victory' ? `+${pendingReward ? reward.totalGold : battle.paidGold ?? reward.totalGold} Gold ${pendingReward ? 'ready to collect' : 'collected'}` : `Victory reward: ${reward.totalGold} Gold`}</p>
                     {reward.bonusGold > 0 && <p className="mt-1 text-xs text-amber-200">{reward.baseGold} base + {reward.bonusGold} Treasury ({reward.treasuryPercent}%) · fixed at battle start</p>}
                     {pendingReward && <p role="status" className="mt-2 text-xs text-amber-100">Collect your Gold to unlock the next battle.</p>}
                     {!hasArmy && <p className="mt-2 text-xs text-amber-200">Equip a unit below. Recruit copies at the Recruitment Hall in Castle.</p>}
                     <button type="button" className="mt-3 w-full rounded-xl bg-amber-300 px-5 py-3 text-lg font-black text-amber-950 shadow-lg hover:bg-amber-200 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed" disabled={blocked || collecting || (!pendingReward && !hasArmy)} onClick={event => void handleAction(event.currentTarget)}>{actionLabel}</button>
-                    {!!result && <p className="mt-2 text-xs text-slate-300">{battleSeconds(battle, battle.elapsed)}s · {battle.playerSpawned} recruits. Duplicate slots deploy independently. Siege splash counters swarms.</p>}
-                    {!!result && result !== 'victory' && <button type="button" className="mt-2 text-xs font-bold text-slate-300 underline underline-offset-4 hover:text-white" onClick={onLearn}>Answer another question</button>}
+                    {result === 'victory' && <p className="mt-2 text-xs text-slate-300">{battleSeconds(battle, battle.elapsed)}s · {battle.playerSpawned} recruits</p>}
+                    {result === 'victory' && victoryRecap}
+                    {!!result && result !== 'victory' && <DefeatDebrief battle={battle} coach={coach} blocked={blocked} onLearn={onLearn} />}
                 </>}
             </div>
         </div>}
     </>;
+}
+
+function DefeatDebrief({ battle, coach, blocked, onLearn }: {
+    battle: Battle;
+    coach?: BattleCoach;
+    blocked: boolean;
+    onLearn: () => void;
+}) {
+    const outcome = battleOutcome(battle);
+    const delta = battleChange(outcome, coach?.previous);
+    return <div className="mt-2 text-xs text-slate-300">
+        <p>{Math.round(outcome.duration)}s survived · {outcome.damage} damage to the enemy Keep</p>
+        {delta && <p className="mt-1 font-bold text-emerald-200">{delta}</p>}
+        {coach && <p className="mt-1">{coach.reason}</p>}
+        <button type="button" disabled={blocked} className="mt-2 min-h-11 px-3 text-sm font-bold text-amber-200 underline underline-offset-4 disabled:opacity-50" onClick={coach?.improve ?? onLearn}>{coach?.label ?? 'Answer another question'}</button>
+    </div>;
 }
 
 function Health({ label, hp, max, enemy = false }: {

@@ -9,11 +9,13 @@ import { ExplanationCard } from './ExplanationCard';
 import { AnswerReward, LearningRewardCard } from '../game/LearningRewardCard';
 import { DIMENSIONS } from '../../../supabase/functions/_shared/journey';
 
-interface QuestionCardProps {
+type CollectionControls = {
   reward?: AnswerReward | null;
   isCollecting?: boolean;
   collectionError?: string | null;
   onCollect?: (source: HTMLButtonElement) => void;
+};
+type QuestionCardProps = CollectionControls & {
   question: Question;
   isAnswered: boolean;
   isExpired?: boolean;
@@ -24,7 +26,11 @@ interface QuestionCardProps {
   isLoadingNext: boolean;
   availableTopics: string[];
   onScrollToChat?: () => void;
-}
+  goalAction?: {
+      label: string;
+      run: () => void
+  };
+};
 
 export const QuestionCard: React.FC<QuestionCardProps> = ({
     reward,
@@ -41,75 +47,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     isLoadingNext,
     availableTopics,
     onScrollToChat,
+    goalAction,
 }) => {
     const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [pendingOption, setPendingOption] = useState<number | null>(null);
-    const isChecking = !isAnswered && !isExpired && (isSubmitting || selectedOption !== null);
-    const activeOption = isSubmitting ? pendingOption : selectedOption;
-    const explanationRef = useRef<HTMLDivElement>(null);
-    const headerRef = useRef<HTMLDivElement>(null);
-    const questionTitleRef = useRef<HTMLDivElement>(null);
-    // A restored result is already answered on mount. Only celebrate a live transition.
-    const previousAnswer = useRef({
-        id: question.id,
-        isAnswered
+    const { isChecking, activeOption, handleSelectOption } = useChoice({
+        isAnswered,
+        isExpired,
+        isLoadingNext,
+        selectedOption,
+        onAnswer
     });
+    const { explanationRef, questionTitleRef } = useAnswerReveal(question, isAnswered);
     const needsCollection = !!reward && (!reward.collected || isCollecting);
-
-    useEffect(() => {
-        if (!isAnswered) {
-            questionTitleRef.current?.focus({ preventScroll: true });
-        }
-    }, [question.id, isAnswered]);
-
-    const handleSelectOption = async (index: number) => {
-        if (isAnswered || isExpired || isChecking || isLoadingNext) {
-            return;
-        }
-
-        setPendingOption(index);
-        setIsSubmitting(true);
-        try {
-            await onAnswer(index);
-        } finally {
-            setIsSubmitting(false);
-            setPendingOption(null);
-        }
-    };
-
-    useEffect(() => {
-        const justAnswered = previousAnswer.current.id === question.id && !previousAnswer.current.isAnswered && isAnswered;
-        previousAnswer.current = {
-            id: question.id,
-            isAnswered
-        };
-        if (!justAnswered) {
-            return;
-        }
-
-        if (question.isCorrect && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-            try {
-                confetti({
-                    particleCount: 80,
-                    spread: 70,
-                    origin: { y: 0.7 },
-                    colors: ['#0e8ceb', '#10b981', '#f59e0b', '#6366f1', '#ec4899'],
-                });
-            } catch (e) {
-                console.log('Confetti error:', e);
-            }
-        }
-
-        const scrollTimer = window.setTimeout(() => {
-            (reward?.id ? headerRef : explanationRef).current?.scrollIntoView?.({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }, 120);
-        return () => window.clearTimeout(scrollTimer);
-    }, [isAnswered, question.id, question.isCorrect, reward?.id]);
-
     const isUserCorrect = question.isCorrect ?? (selectedOption !== null && selectedOption === question.correctIndex);
     const complexityInfo = question.reasoningComplexity
         ? REASONING_COMPLEXITY_INFO[question.reasoningComplexity]
@@ -118,7 +67,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     return (
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-md overflow-hidden transition-all duration-300">
             {/* Top Header Bar */}
-            <div ref={headerRef} className="scroll-mt-24 bg-slate-50/80 px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="scroll-mt-24 bg-slate-50/80 px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                     <TopicBadge topic={question.topic} size="md" />
 
@@ -177,7 +126,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                         </button>
                     )}
 
-                    {isAnswered && !needsCollection && (
+                    {isAnswered && !needsCollection && !goalAction && (
                         <button
                             type="button"
                             onClick={() => onNextQuestion(selectedTopicFilter || undefined)}
@@ -202,7 +151,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
             {/* Question Body */}
             <div className="p-6 sm:p-8 space-y-6">
-                {reward && <LearningRewardCard reward={reward} isCollecting={isCollecting} disabled={isLoadingNext || !isAnswered} onCollect={onCollect} />}
+                {isAnswered && <section ref={explanationRef} aria-label="Question payoff" className="space-y-3 scroll-mt-24">
+                    <AnswerExplanation question={question} correct={isUserCorrect} selectedOption={selectedOption} onScrollToChat={onScrollToChat} />
+                    {reward && <LearningRewardCard reward={reward} isCollecting={isCollecting} disabled={isLoadingNext} onCollect={onCollect} />}
+                    {goalAction && !needsCollection && <button type="button" disabled={isLoadingNext} onClick={goalAction.run} className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50">{goalAction.label}</button>}
+                </section>}
                 {collectionError && <p role="alert" className="text-sm font-semibold text-rose-700">{collectionError}</p>}
                 {/* Boss Question Banner */}
                 {question.isBossQuestion && (
@@ -247,35 +200,6 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                     <div><p className="text-sm font-bold">Checking your answer…</p><p className="mt-1 text-xs text-brand-700">Your choice is locked in. Your result and explanation will appear here.</p></div>
                 </div>}
 
-                {/* Explanation Card (Appears immediately after answering) */}
-                {isAnswered && selectedOption !== null && question.optionFeedback?.[selectedOption] && <div className={`rounded-2xl p-4 border text-sm ${isUserCorrect ? 'bg-teal-50 border-teal-200 text-teal-900' : 'bg-amber-50 border-amber-200 text-amber-950'}`}>
-                    <p className="font-bold mb-2">{isUserCorrect ? 'That connection makes sense.' : 'A useful thing to question.'}</p>
-                    <MathMarkdown content={question.optionFeedback[selectedOption]} />
-                    {!isUserCorrect && <p className="text-xs mt-3">After collecting your Resources, try a fresh example of this same idea. A miss does not erase what you have learned.</p>}
-                </div>}
-                {isAnswered && isUserCorrect && question.knowledgeEntry && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
-                    <p className="text-xs font-bold mb-2">Added to your knowledge base</p><MathMarkdown content={question.knowledgeEntry} />
-                    <p className="text-xs mt-2 text-emerald-700">This dimension is now recorded in your knowledge map.</p>
-                </div>}
-                {isAnswered && (
-                    <div ref={explanationRef} className="pt-2 scroll-mt-24">
-                        <ExplanationCard
-                            isJourney={!!question.graphNodeId}
-                            isCorrect={isUserCorrect}
-                            explanation={question.explanation}
-                            subtopic={question.subtopic}
-                            angle={question.angle}
-                            angleFit={question.angleFit}
-                            concept={question.concept}
-                            reasoningComplexity={question.reasoningComplexity}
-                            isBossQuestion={question.isBossQuestion}
-                            requiredConcepts={question.requiredConcepts}
-                            prerequisitesMet={question.prerequisitesMet}
-                            onScrollToChat={onScrollToChat}
-                        />
-                    </div>
-                )}
-
                 {/* Quick Topic Switcher for Next Question */}
                 {isAnswered && !needsCollection && availableTopics.length > 1 && (
                     <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
@@ -319,3 +243,110 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </div>
     );
 };
+
+function AnswerExplanation({ question, correct, selectedOption, onScrollToChat }: {
+    question: Question;
+    correct: boolean;
+    selectedOption: number | null;
+    onScrollToChat?: () => void;
+}) {
+    const feedback = !correct && selectedOption !== null ? question.optionFeedback?.[selectedOption] : undefined;
+    return <>
+        <ExplanationCard
+            isJourney={!!question.graphNodeId}
+            isCorrect={correct}
+            explanation={question.explanation}
+            reasoningComplexity={question.reasoningComplexity}
+            isBossQuestion={question.isBossQuestion}
+            subtopic={question.subtopic}
+            angle={question.angle}
+            angleFit={question.angleFit}
+            concept={question.concept}
+            requiredConcepts={question.requiredConcepts}
+            prerequisitesMet={question.prerequisitesMet}
+            onScrollToChat={onScrollToChat}
+        />
+        {feedback && <details className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950"><summary className="cursor-pointer font-bold">Why my choice missed</summary><MathMarkdown content={feedback} /></details>}
+        {correct && question.knowledgeEntry && <p className="text-xs font-semibold text-emerald-800">Added to your knowledge base</p>}
+    </>;
+}
+
+function useChoice({ isAnswered, isExpired, isLoadingNext, selectedOption, onAnswer }: Pick<QuestionCardProps, 'isAnswered' | 'isExpired' | 'isLoadingNext' | 'selectedOption' | 'onAnswer'>) {
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [pendingOption, setPendingOption] = useState<number | null>(null);
+    const isChecking = !isAnswered && !isExpired && (isSubmitting || selectedOption !== null);
+    const activeOption = isSubmitting ? pendingOption : selectedOption;
+    const handleSelectOption = async (index: number) => {
+        if (isAnswered || isExpired || isChecking || isLoadingNext) {
+            return;
+        }
+
+        setPendingOption(index);
+        setIsSubmitting(true);
+        try {
+            await onAnswer(index);
+        } finally {
+            setIsSubmitting(false);
+            setPendingOption(null);
+        }
+    };
+
+    return {
+        isChecking,
+        activeOption,
+        handleSelectOption
+    };
+}
+
+function useAnswerReveal(question: Question, isAnswered: boolean) {
+    const explanationRef = useRef<HTMLDivElement>(null);
+    const questionTitleRef = useRef<HTMLDivElement>(null);
+    // A restored result is already answered on mount. Only celebrate a live transition.
+    const previousAnswer = useRef({
+        id: question.id,
+        isAnswered
+    });
+
+    useEffect(() => {
+        if (!isAnswered) {
+            questionTitleRef.current?.focus({ preventScroll: true });
+        }
+    }, [question.id, isAnswered]);
+
+    useEffect(() => {
+        const justAnswered = previousAnswer.current.id === question.id && !previousAnswer.current.isAnswered && isAnswered;
+        previousAnswer.current = {
+            id: question.id,
+            isAnswered
+        };
+        if (!justAnswered) {
+            return;
+        }
+
+        if (question.isCorrect && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            try {
+                confetti({
+                    particleCount: 80,
+                    spread: 70,
+                    origin: { y: 0.7 },
+                    colors: ['#0e8ceb', '#10b981', '#f59e0b', '#6366f1', '#ec4899'],
+                });
+            } catch (e) {
+                console.log('Confetti error:', e);
+            }
+        }
+
+        const scrollTimer = window.setTimeout(() => {
+            explanationRef.current?.scrollIntoView?.({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }, 120);
+        return () => window.clearTimeout(scrollTimer);
+    }, [isAnswered, question.id, question.isCorrect]);
+
+    return {
+        explanationRef,
+        questionTitleRef
+    };
+}

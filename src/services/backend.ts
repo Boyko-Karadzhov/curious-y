@@ -14,7 +14,10 @@ type LearningAction =
       targetNodeId?: string;
       generation?: number
   }
-  | ({ action: 'journey_question' } & JourneyTarget)
+  | ({
+      action: 'journey_question';
+      daily?: true
+  } & JourneyTarget)
   | { action: 'key_status' }
   | {
       action: 'save_key';
@@ -129,10 +132,14 @@ export interface AnswerResult {
 
 export const getKnowledgeGraph = async () =>
     (await invokeLearning<{ journey: JourneyView }>({ action: 'knowledge_graph' })).journey;
-export async function practiceJourney(topic?: string): Promise<Question> {
+export async function practiceJourney(topic?: string, canContinue = () => true): Promise<Question> {
     let generation: number | undefined;
     let targetNodeId: string | undefined;
     for (let stage = 0; stage < 4; stage++) {
+        if (!canContinue()) {
+            throw new Error('Learning preparation was cancelled.');
+        }
+
         const result = await invokeLearning<{
             question?: Question;
             preparing?: boolean;
@@ -160,6 +167,8 @@ export async function practiceJourney(topic?: string): Promise<Question> {
 
     throw new Error('Your generated learning material is saved. Continue learning to resume preparation.');
 }
+
+export const warmGoalQuestion = (topic: string, canContinue: () => boolean) => practiceJourney(topic, canContinue);
 
 export const generateJourneyQuestion = async (target: JourneyTarget) =>
     (await invokeLearning<{ question: Question }>({

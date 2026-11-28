@@ -24,6 +24,7 @@ type Dependencies = {
     resettingRef: React.RefObject<boolean>;
     openSettings: () => void;
     showPendingReward: (question: Question) => void;
+    takeWarmQuestion: (topic?: string) => Promise<Question | null>;
 };
 type Context = {
     state: LearningSessionState;
@@ -208,14 +209,13 @@ function finishDone(state: LearningSessionState, done: string): void {
     state.setReward(null);
 }
 
-async function generateQuestion(context: Context, resolution: Resolution): Promise<{
+async function generateQuestion(context: Context, resolution: Resolution, current: () => boolean): Promise<{
     question: Question;
     localGeneration?: number
 }> {
     const { state: s, dependencies: d } = context;
     if (!d.isDemoUser) {
-        return { question: resolution.target
-            ? await generateJourneyQuestion(resolution.target) : await practiceJourney(resolution.topic) };
+        return { question: await generateLiveQuestion(d, resolution, current) };
     }
 
     const localGeneration = demoGeneration(d.user!.id);
@@ -227,6 +227,19 @@ async function generateQuestion(context: Context, resolution: Resolution): Promi
         question,
         localGeneration
     };
+}
+
+async function generateLiveQuestion(dependencies: Dependencies, resolution: Resolution, current: () => boolean) {
+    const warm = await dependencies.takeWarmQuestion(resolution.target ? undefined : resolution.topic);
+    if (!current()) {
+        throw new Error('Learning preparation was cancelled.');
+    }
+
+    if (resolution.target) {
+        return generateJourneyQuestion(resolution.target);
+    }
+
+    return warm ?? practiceJourney(resolution.topic);
 }
 
 async function waitForReveal(started: number): Promise<void> {
@@ -279,7 +292,7 @@ async function runRequest(context: Context, request: Request, started: number): 
         return;
     }
 
-    const generated = await generateQuestion(context, resolution);
+    const generated = await generateQuestion(context, resolution, () => request.sequence === context.state.questionRequest.current);
     await waitForReveal(started);
     if (request.sequence !== context.state.questionRequest.current) {
         return;
@@ -327,7 +340,7 @@ export function createQuestionGeneration(state: LearningSessionState, dependenci
     const retryQuestion = () => fetchNewQuestion(state.retryTopic, state.retryTarget.current,
         state.retryPath.current, state.retryContinuation.current);
     const refreshExpiredQuestion = () => state.currentQuestion && fetchNewQuestion(state.currentQuestion.topic,
-        targetFromQuestion(state.currentQuestion) ?? state.retryTarget.current, state.learningPath.current);
+        retryTarget(state, state.currentQuestion), state.learningPath.current);
     const nextQuestion = () => fetchNewQuestion(undefined, undefined, state.learningPath.current, true);
     return {
         fetchNewQuestion,
@@ -335,4 +348,10 @@ export function createQuestionGeneration(state: LearningSessionState, dependenci
         refreshExpiredQuestion,
         nextQuestion
     };
+}
+
+function retryTarget(state: LearningSessionState, question: Question) {
+    const target = state.retryTarget.current;
+    return target && 'daily' in target && target.nodeId === question.graphNodeId
+        ? target : targetFromQuestion(question) ?? target;
 }

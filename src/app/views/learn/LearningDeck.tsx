@@ -4,6 +4,49 @@ import { JourneyExplorer } from '../../../components/concepts/JourneyExplorer';
 import { QuestionCard } from '../../../components/question/QuestionCard';
 import { QuestionGeneration } from '../../../components/question/QuestionGeneration';
 import type { AppController } from '../../hooks/useAppController';
+import { goalProgress, goalTitle, nextGoalTopic } from '../../../lib/kingdom/goals';
+import { KNOWLEDGE_RESOURCES } from '../../../game/economy';
+
+function nextGoalAction(app: AppController) {
+    const path = app.learning.currentPath;
+    const goal = path.kind === 'goal' || path.kind === 'daily' ? path.goal : undefined;
+    if (!goal || app.kingdom.unavailable || !app.learning.reward?.collected) {
+        return undefined;
+    }
+
+    const progress = goalProgress(app.kingdom.state, goal);
+    if (progress.complete || progress.invalid) {
+        return undefined;
+    }
+
+    const topic = nextGoalTopic(app.kingdom.state, goal);
+    const resource = KNOWLEDGE_RESOURCES.find(item => item.topic === topic);
+    if (resource) {
+        return {
+            label: `Learn ${resource.topic} for ${resource.name}`,
+            run: () => app.learnForGoal(resource.topic, {
+                kind: 'goal',
+                goal
+            })
+        };
+    }
+
+    return progress.ready ? {
+        label: goalTitle(goal),
+        run: async () => {
+            if (goal.type === 'recruit' || await app.kingdom.act(progress.action)) {
+                app.navigation.navigateUpgrade(progress.action);
+            }
+        }
+    } : undefined;
+}
+
+function afterAnswerAction(app: AppController) {
+    return nextGoalAction(app) ?? (app.learning.currentPath.kind === 'daily' && app.learning.reward?.collected ? {
+        label: 'Back to Battle',
+        run: () => app.navigation.openBattle()
+    } : undefined);
+}
 
 function ApiKeyBanner({ app }: { app: AppController }) {
     const { auth, settings, dialogs } = app;
@@ -144,6 +187,7 @@ function ActiveQuestion({ app }: { app: AppController }) {
                     ))}
                 </div>
             )}
+            {learning.currentPath.kind === 'daily' && learning.reward?.collected && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-900">Today’s example is complete. Your Castle progress is saved.</p>}
             <QuestionCard
                 reward={learning.reward}
                 isCollecting={learning.isCollecting}
@@ -159,6 +203,7 @@ function ActiveQuestion({ app }: { app: AppController }) {
                 isLoadingNext={learning.isLoadingQuestion}
                 availableTopics={[]}
                 onScrollToChat={learning.scrollToChat}
+                goalAction={afterAnswerAction(app)}
             />
             {learning.isAnswered && (
                 <div className="pt-2 animate-fade-in">

@@ -24,34 +24,17 @@ interface Props {
   onLearnTopic?: (topic: TopicName, shortcut?: LearningShortcut) => void;
   learningBlocked?: string | null;
   pendingReward?: boolean;
-  onPrepareArmy?: (slot: number) => void;
+  onPrepareArmy?: (slot?: number) => void;
   goalCard?: React.ReactNode;
   onSelectGoal?: (goal: ProgressionGoal) => void;
 }
 const button = 'min-h-11 w-full rounded-xl px-4 py-3 text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors';
 
 export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverBacked = false, onLearn, onPrepareArmy, goalCard, onSelectGoal, onLearnTopic, learningBlocked, pendingReward }) => {
-    const [busy, setBusy] = useState(false);
-    const [selected, setSelected] = useState<CastleSelection>('castle');
-    const [notice, setNotice] = useState('');
-    const [goalExpanded, setGoalExpanded] = useState(false);
-    const pending = useRef(false);
-    const details = useRef<HTMLElement>(null);
+    const { busy, setBusy, selected, setSelected, notice, setNotice, goalExpanded, setGoalExpanded, pending, details } = useCastlePanelState();
     const active = !!state.battle && !state.battle.result;
     const blocked = busy || unavailable;
-    const spec = BUILDING_DEFINITIONS.find(b => b.id === selected);
-    const military = BUILDINGS.find(b => b.id === selected);
-    const level = spec ? state.buildings[spec.id] : state.castle;
-    const cap = spec?.cap ?? MAX_LEVEL;
-    const name = spec?.name ?? 'Your Keep';
-    const action = spec ? {
-        type: 'building' as const,
-        id: spec.id
-    } : { type: 'castle' as const };
-    const status = upgradeStatus(state, action);
-    const availableAction = !blocked ? availableCastleAction(state, selected) : null;
-    const purchasable = !spec || spec.mode === 'purchase' && ((!military && spec.id !== 'forge') || level === 0);
-    const stats = military ? unitStats(military.unitId, Math.max(1, level)) : null;
+    const { spec, military, level, cap, name, action, status, availableAction, purchasable, stats } = castleSelection(state, selected, blocked);
     const learnForUpgrade = () => {
         const topic = KNOWLEDGE_RESOURCES.find(resource => (status.missing[resource.name] ?? 0) > 0)?.topic;
         const shortcut: LearningShortcut = {
@@ -118,7 +101,8 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                         {spec.id === 'market' && level > 0 && <MarketPanel state={state} perform={act} blocked={blocked} />}
                         {spec.id === 'treasury' && <p className="mt-3 text-xs text-slate-500">Adds 2% to territory Gold per level, up to 10%. Collect 100 base Gold plus territory income each UTC day.</p>}
                     </>}
-                    {spec && isRecruitingBuilding(spec.id) && level > 0 && <RecruitmentPanel key={spec.id} state={state} id={spec.id} blocked={blocked} perform={act} />}
+                    {spec?.id === 'farm' && level === 0 && <p className="mt-2 text-sm text-emerald-800">The first harvest adds 8 Food as soon as you build.</p>}
+                    {spec && isRecruitingBuilding(spec.id) && level > 0 && <RecruitmentPanel key={spec.id} state={state} id={spec.id} blocked={blocked} perform={act} onEquipped={onPrepareArmy} />}
                     {spec?.id === 'academy' && level > 0 && <div className="mt-4 space-y-2" aria-label="Battle doctrines">{DOCTRINES.map(d => <button key={d.id} type="button" aria-pressed={state.doctrine === d.id} disabled={blocked || active || level < d.level} onClick={() => void act({
                         type: 'doctrine',
                         id: d.id
@@ -162,3 +146,52 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
         <p className="text-center text-xs text-slate-500">{serverBacked ? 'Your Castle and campaign save securely to your account.' : 'Explorer Demo · Progress saves to this browser.'}</p>
     </div>;
 };
+
+function useCastlePanelState() {
+    const [busy, setBusy] = useState(false);
+    const [selected, setSelected] = useState<CastleSelection>('castle');
+    const [notice, setNotice] = useState('');
+    const [goalExpanded, setGoalExpanded] = useState(false);
+    const pending = useRef(false);
+    const details = useRef<HTMLElement>(null);
+    return {
+        busy,
+        setBusy,
+        selected,
+        setSelected,
+        notice,
+        setNotice,
+        goalExpanded,
+        setGoalExpanded,
+        pending,
+        details
+    };
+}
+
+function castleSelection(state: Kingdom, selected: CastleSelection, blocked: boolean) {
+    const spec = BUILDING_DEFINITIONS.find(b => b.id === selected);
+    const military = BUILDINGS.find(b => b.id === selected);
+    const level = spec ? state.buildings[spec.id] : state.castle;
+    const cap = spec?.cap ?? MAX_LEVEL;
+    const name = spec?.name ?? 'Your Keep';
+    const action = spec ? {
+        type: 'building' as const,
+        id: spec.id
+    } : { type: 'castle' as const };
+    const status = upgradeStatus(state, action);
+    const availableAction = !blocked ? availableCastleAction(state, selected) : null;
+    const purchasable = !spec || spec.mode === 'purchase' && ((!military && spec.id !== 'forge') || level === 0);
+    const stats = military ? unitStats(military.unitId, Math.max(1, level)) : null;
+    return {
+        spec,
+        military,
+        level,
+        cap,
+        name,
+        action,
+        status,
+        availableAction,
+        purchasable,
+        stats
+    };
+}

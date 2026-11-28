@@ -9,6 +9,9 @@ import type { LearningSessionState } from './learningSessionState';
 import { createQuestionGeneration } from './questionGeneration';
 import { useRewardFlow } from './useRewardFlow';
 import { createAnswerFlow } from './answerFlow';
+import { useGoalQuestionWarmup } from './useGoalQuestionWarmup';
+import { nextGoalTopic } from '../../lib/kingdom/goals';
+import type { ProgressionGoal } from '../../lib/kingdom/goals';
 
 type KingdomController = ReturnType<typeof useKingdom>;
 
@@ -22,6 +25,24 @@ interface LearningSessionOptions {
     setView: (view: AppView) => void;
     openSettings: () => void;
     closeHistory: () => void;
+    goal?: ProgressionGoal | null;
+}
+
+function warmOpportunity(state: LearningSessionState, resetting: boolean) {
+    if (resetting || state.pendingLoading || state.pendingLoadError || state.isLoadingQuestion || state.errorMessage
+        || state.reward && !state.reward.collected || state.currentQuestion && !state.isAnswered) {
+        return undefined;
+    }
+
+    return state.currentQuestion?.id ?? 'initial';
+}
+
+function useSessionWarmup(options: LearningSessionOptions, state: LearningSessionState, resetting: boolean) {
+    const { user, isDemoUser, settings, settingsLoading, kingdom, goal } = options;
+    const topic = !isDemoUser && settings.hasApiKey && !settingsLoading && !kingdom.unavailable && goal
+        ? nextGoalTopic(kingdom.state, goal) : undefined;
+    const opportunity = topic ? warmOpportunity(state, resetting) : undefined;
+    return useGoalQuestionWarmup(user?.id, topic, opportunity && `${user?.id}:${topic}:${opportunity}`);
 }
 
 function clearHomeQuestion(state: LearningSessionState): void {
@@ -53,17 +74,18 @@ function activateHistoryItem(state: LearningSessionState, item: HistoryItem): vo
     state.setIsAnswered(true);
 }
 
-export function useLearningSession({
-    user,
-    isDemoUser,
-    settings,
-    settingsLoading,
-    settingsError,
-    kingdom,
-    setView,
-    openSettings,
-    closeHistory,
-}: LearningSessionOptions) {
+export function useLearningSession(options: LearningSessionOptions) {
+    const {
+        user,
+        isDemoUser,
+        settings,
+        settingsLoading,
+        settingsError,
+        kingdom,
+        setView,
+        openSettings,
+        closeHistory,
+    } = options;
     const state = useLearningSessionState(user);
     const {
         reward, pendingRewardRef, isCollecting, collectionError, pendingLoading, pendingLoadError,
@@ -103,6 +125,7 @@ export function useLearningSession({
         resettingRef,
         openSettings,
         showPendingReward,
+        takeWarmQuestion: useSessionWarmup(options, state, !!resettingRef.current),
     });
 
     const { submitAnswer } = createAnswerFlow(state, {
@@ -166,6 +189,7 @@ export function useLearningSession({
         knowledgeOnly,
         milestones,
         learningDone,
+        currentPath: state.learningPath.current,
         isCollecting,
         collectionError,
         pendingLoading,

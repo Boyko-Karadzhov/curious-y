@@ -1,4 +1,5 @@
 import { BUILDING_DEFINITIONS, isRecruitingBuilding, recruitmentCost, missingCost, canAfford, type RecruitingBuilding, BuildingId, Kingdom, MAX_LEVEL, UpgradeAction, upgradeStatus } from './game';
+import { KNOWLEDGE_RESOURCES } from '../../game/economy';
 
 // A target level is a preference, never evidence of ownership, balances, or eligibility.
 export type ProgressionGoal = {
@@ -20,6 +21,13 @@ export const initialGoal: ProgressionGoal = {
     id: 'barracks',
     level: 1
 };
+
+export function nextGoalTopic(state: Kingdom, goal: ProgressionGoal) {
+    const progress = goalProgress(state, goal);
+    return !progress.complete && !progress.invalid
+        ? KNOWLEDGE_RESOURCES.find(resource => (progress.missing[resource.name] ?? 0) > 0)?.topic
+        : undefined;
+}
 
 export function parseGoal(value: unknown): ProgressionGoal | null {
     if (!value || typeof value !== 'object') {

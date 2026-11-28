@@ -64,7 +64,7 @@ describe('Learning and global knowledge integration', () => {
         mount(); await enter(); await start();
         await screen.findByRole('heading', {name:/You have not eaten since breakfast/});
         fireEvent.click(screen.getByRole('button', {name:/Food replaces the need for air/}));
-        await screen.findByText('A useful thing to question.'); expect(screen.queryByText('Added to your knowledge base')).not.toBeInTheDocument();
+        await screen.findByText('Why my choice missed'); expect(screen.queryByText('Added to your knowledge base')).not.toBeInTheDocument();
         await collect(); fireEvent.click(screen.getByRole('button', {name:'Next Question'}));
         await screen.findByRole('heading', {name:/A child says food only fills the stomach/});
         const view=demoJourneyView('demo-user-curious-y','Life'); expect(view.nodes[0].progress.intuition?.successes).toBe(0); expect(view.nodes[0].progress.intuition?.entry).toBeUndefined();

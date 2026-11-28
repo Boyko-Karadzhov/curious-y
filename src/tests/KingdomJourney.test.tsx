@@ -143,26 +143,41 @@ describe('Playable Phase I journey', () => {
         expect(vi.mocked(generateDemoJourneyQuestion).mock.lastCall?.[1]).toBe('Physics');
     });
 
-    it('advances a goal to its next missing resource and stops when the learning is funded', async () => {
+    async function collectGoalAnswer() {
+        fireEvent.click(await screen.findByRole('button', { name: /A net force changes velocity/ }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Collect' }));
+        return within(await screen.findByRole('region', { name: 'Question payoff' }));
+    }
+
+    function saveStartingDust(amount: number) {
+        const state = newKingdom();
+        state.tokens['Earth & Space'] = amount;
+        localStorage.setItem(`curious_y_phase1_v1_${userId}`, JSON.stringify(state));
+    }
+
+    it('offers the next missing resource and builds the funded goal directly from the payoff', async () => {
+        const demo = vi.mocked(generateDemoJourneyQuestion);
+        const question = {
+            questionText: 'Why does a push accelerate an object?',
+            options: ['A net force changes velocity', 'Mass disappears', 'Time stops', 'Gravity vanishes'],
+            correctIndex: 0,
+            explanation: 'A net force causes acceleration.'
+        };
+        demo.mockResolvedValueOnce({
+            ...question,
+            topic: 'Life'
+        }).mockResolvedValueOnce({
+            ...question,
+            topic: 'Earth & Space'
+        });
+        saveStartingDust(2);
         mount();
         fireEvent.click(await screen.findByRole('button', { name: 'Learn Earth & Life' }));
-        fireEvent.click(await screen.findByRole('button', { name: /A net force changes velocity/ }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Collect' }));
-        await screen.findByRole('button', { name: 'Next Question' });
-        let state = loadKingdom(userId); state.tokens.Life = 5;
-        localStorage.setItem(`curious_y_phase1_v1_${userId}`, JSON.stringify(state));
-        fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
-        fireEvent.click(await screen.findByRole('button', { name: /A net force changes velocity/ }));
-        expect(vi.mocked(generateDemoJourneyQuestion).mock.lastCall?.[1]).toBe('Earth & Space');
-        fireEvent.click(await screen.findByRole('button', { name: 'Collect' }));
-        await screen.findByRole('button', { name: 'Next Question' });
-        state = loadKingdom(userId); state.tokens['Earth & Space'] = 5;
-        localStorage.setItem(`curious_y_phase1_v1_${userId}`, JSON.stringify(state));
-        const calls = vi.mocked(generateDemoJourneyQuestion).mock.calls.length;
-        fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
-        expect(await screen.findByText(/Recruitment Hall: learning complete!/)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Next Question' })).not.toBeInTheDocument();
-        expect(vi.mocked(generateDemoJourneyQuestion).mock.calls).toHaveLength(calls);
+        fireEvent.click(await (await collectGoalAnswer()).findByRole('button', { name: 'Learn Earth & Space for Astral Dust' }));
+        fireEvent.click(await (await collectGoalAnswer()).findByRole('button', { name: 'Build Recruitment Hall' }));
+        await screen.findByRole('button', { name: 'Recruitment Hall · Level 1' });
+        expect(demo.mock.lastCall?.[1]).toBe('Earth & Space');
+        expect(loadKingdom(userId).buildings.barracks).toBe(1);
     });
 
     it('guides earned Resources from Castle navigation through construction and recruitment, then clears the markers after spending', async () => {
@@ -392,7 +407,7 @@ describe('Playable Phase I journey', () => {
     expect(screen.getByRole('button', { name: 'Next battle' })).toBeEnabled();
     });
 
-    it('guides a fresh Demo through Earth & Life, three copies, conquest and collected income', async () => {
+    async function recruitFirstPackFromScratch() {
         earthLifeConcept(); mount();
         const welcome=await screen.findByRole('dialog',{name:'Build Recruitment Hall'});
         expect(within(welcome).getByRole('progressbar',{name:'Resources for Recruitment Hall'})).toHaveAttribute('aria-valuenow','0');
@@ -402,14 +417,22 @@ describe('Playable Phase I journey', () => {
         fireEvent.click(screen.getByRole('button',{name:'Build Recruitment Hall · 5 Essence · 5 Astral Dust'}));
         fireEvent.click(await screen.findByRole('button',{name:'Recruit · 8 Food'}));
         await waitFor(()=>expect(Object.keys(loadKingdom(userId).units)).toHaveLength(3));
-        fireEvent.click(screen.getByRole('button',{name:'Battle'}));
-        fireEvent.click(screen.getByRole('button',{name:'Army slot 1: Empty'}));
-        fireEvent.click(screen.getByRole('button',{name:/^Militia · L/}));
-        await waitFor(()=>expect(screen.getByRole('button',{name:'Start battle'})).toBeEnabled());
-        fireEvent.click(screen.getByRole('button',{name:'Start battle'}));
-        await waitFor(()=>expect(loadKingdom(userId).cleared).toBe(1));
-        expect(loadKingdom(userId).gold).toBe(0);expect(loadKingdom(userId).buildings.treasury).toBe(0);
-        fireEvent.click(await screen.findByRole('button',{name:'Skip battle'}));
+    }
+
+    async function equipAndWinFirstBattle() {
+        fireEvent.click(await screen.findByRole('button', { name: 'Equip starter army' }));
+        await screen.findByRole('button', { name: 'Army slot 3: Hatchling' });
+        fireEvent.click(await screen.findByRole('button', { name: 'Start battle' }));
+        await waitFor(() => expect(loadKingdom(userId).cleared).toBe(1));
+        expect(loadKingdom(userId).gold).toBe(0);
+        expect(loadKingdom(userId).buildings.treasury).toBe(0);
+        fireEvent.click(await screen.findByRole('button', { name: 'Skip battle' }));
+        expect(await screen.findByRole('region', { name: 'First conquest recap' })).toHaveTextContent('captured its first territory');
+    }
+
+    it('guides a fresh Demo through learning, starter army, conquest recap and income', async () => {
+        await recruitFirstPackFromScratch();
+        await equipAndWinFirstBattle();
         fireEvent.click(await screen.findByRole('button',{name:'Collect'}));
         await waitFor(()=>expect(loadKingdom(userId).gold).toBe(60));
         fireEvent.click(screen.getByRole('button',{name:'Collect all'}));
