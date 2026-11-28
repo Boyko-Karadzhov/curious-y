@@ -24,6 +24,7 @@ export function battleChange(current: BattleOutcome, previous?: BattleOutcome) {
 export function battleLoadoutChanged(state: Kingdom, battle: Battle) {
     const next = createBattle(state, battle.stage);
     return next.playerMaxHp !== battle.playerMaxHp || serializeSlots(next.config.slots) !== serializeSlots(battle.config.slots)
+        || next.config.castleDefense?.player !== battle.config.castleDefense?.player
         || next.config.rulesVersion !== battle.config.rulesVersion;
 }
 

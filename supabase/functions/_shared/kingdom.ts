@@ -719,31 +719,15 @@ export function effectDescription(id: BuildingId, level: number, keepLevel = 1):
         return 'Not built';
     }
 
-    if (id === 'academy') {
-        return `Unlocks ${level === 1 ? 'Shield wall' : 'Shield wall and Rapid reserves'} battle doctrines.`;
+    switch (id) {
+        case 'academy': return `Unlocks ${level === 1 ? 'Shield wall' : 'Shield wall and Rapid reserves'} battle doctrines.`;
+        case 'barracks': return 'Recruit three independent copies from all five classes. Every ten recruitments improves tier odds.';
+        case 'watchtower': return `${castleVolleyDamage(keepLevel, level)} damage to the closest enemy`;
+        case 'farm': return `${level * balance.economy.dailyProduction.foodPerFarmLevel} Food ready each UTC day`;
+        case 'smelter': return `${level} Metal per minute · stores 24 hours`;
+        case 'market': return `Trade Gold, Food and Metal, or exchange knowledge at ${balance.economy.trade.knowledgeRate}:1. Gold purchase price: ${balance.economy.trade.goldBuyBase - level}.`;
+        case 'forge': return `Forge weapons, armor and artifacts. Level up every ${FORGE.actionsPerLevel} forges for better tier odds.`;
     }
-
-    if (isRecruitingBuilding(id)) {
-        return 'Recruit three independent copies from all five classes. Every ten recruitments improves tier odds.';
-    }
-
-    if (id === 'watchtower') {
-        return `${castleVolleyDamage(keepLevel, level)} damage to the closest enemy`;
-    }
-
-    if (id === 'farm') {
-        return `${level * balance.economy.dailyProduction.foodPerFarmLevel} Food ready each UTC day`;
-    }
-
-    if (id === 'smelter') {
-        return `${level} Metal per minute · stores 24 hours`;
-    }
-
-    if (id === 'market') {
-        return `Trade Gold, Food and Metal, or exchange knowledge at ${balance.economy.trade.knowledgeRate}:1. Gold purchase price: ${balance.economy.trade.goldBuyBase - level}.`;
-    }
-
-    return level ? `Forge weapons, armor and artifacts. Level up every ${FORGE.actionsPerLevel} forges for better tier odds.` : 'Turn learning resources into equipment or Gold.';
 }
 
 const active = (s: Kingdom) => s.battle !== null && s.battle.result === null;
@@ -1408,21 +1392,36 @@ function battleValidators(c: BattleConfiguration, integer: IntegerCheck, finite:
     };
 }
 
-function validateBattleSave(s: Kingdom, integer: IntegerCheck, finite: FiniteCheck, validTowers: (t: TowerProgress | undefined) => boolean) {
-    const b = s.battle!;
-    const error = 'Battle save could not be read. Your stored data has been preserved.';
-    requireRule(!!b && integer(b.stage, 1) && Array.isArray(b.fighters), error);
+function normalizeBattleReward(b: Battle, error: string) {
     // Victories saved before explicit collection already credited their Gold.
     if (b.rewardCollected === undefined) {
         b.rewardCollected = b.result === 'victory';
     }
 
     requireRule(typeof b.rewardCollected === 'boolean' && (!b.rewardCollected || b.result === 'victory'), error);
-    const c = b.config;
-    if (c?.rulesVersion < 3 && b.paidGold === undefined) {
+    if (b.config?.rulesVersion < 3 && b.paidGold === undefined) {
         b.paidGold = b.rewardCollected ? battleGoldReward(b.stage) : 0;
     }
+}
 
+function validateBattleReward(b: Battle, integer: IntegerCheck, error: string) {
+    const c = b.config;
+    const r = c.reward;
+    if (c.rulesVersion >= 3) {
+        requireRule(integer(c.keepLevel!, 1, MAX_LEVEL) && !!r && r.baseGold === battleGoldReward(b.stage)
+      && integer(r.treasuryPercent, 0, 10) && r.treasuryPercent % 2 === 0
+      && r.bonusGold === Math.floor(r.baseGold * r.treasuryPercent / 100) && r.totalGold === r.baseGold + r.bonusGold
+      && b.paidGold === (b.rewardCollected ? r.totalGold : 0), error);
+    }
+}
+
+function validateBattleSave(s: Kingdom, integer: IntegerCheck, finite: FiniteCheck, validTowers: (t: TowerProgress | undefined) => boolean) {
+    const b = s.battle!;
+    const error = 'Battle save could not be read. Your stored data has been preserved.';
+    requireRule(!!b && integer(b.stage, 1) && Array.isArray(b.fighters), error);
+    normalizeBattleReward(b, error);
+
+    const c = b.config;
     const rules = c && BATTLE_RULES[c.rulesVersion];
     const { validAbility, validEffects, validEquipment, validUnit } = battleValidators(c, integer, finite);
     requireRule(!!rules && validCastleDefense(b) && (b.id === undefined || typeof b.id === 'string' && b.id.length > 0 && b.id.length <= 128)
@@ -1432,13 +1431,7 @@ function validateBattleSave(s: Kingdom, integer: IntegerCheck, finite: FiniteChe
     && !!c.modifiers && finite(c.modifiers.hpMultiplier, 0.01, 100) && finite(c.modifiers.damageMultiplier, 0.01, 100)
     && !!c.enemy && Array.isArray(c.enemy.units) && c.enemy.units.length > 0 && c.enemy.units.length <= 4
     && c.enemy.units.every(validUnit) && finite(c.enemy.spawnInterval, 0.25, 30 * spawnTimeMultiplier(c.rulesVersion, 'enemy')) && finite(c.enemy.firstSpawn, 0, 30), error);
-    if (c.rulesVersion >= 3) {
-        const r = c.reward;
-        requireRule(integer(c.keepLevel!, 1, MAX_LEVEL) && !!r && r.baseGold === battleGoldReward(b.stage)
-      && integer(r.treasuryPercent, 0, 10) && r.treasuryPercent % 2 === 0
-      && r.bonusGold === Math.floor(r.baseGold * r.treasuryPercent / 100) && r.totalGold === r.baseGold + r.bonusGold
-      && b.paidGold === (b.rewardCollected ? r.totalGold : 0), error);
-    }
+    validateBattleReward(b, integer, error);
 
     requireRule(finite(b.elapsed, 0, c.maxSeconds) && Number.isInteger(b.elapsed / c.stepSeconds)
     && !!b.nextSpawn && Object.keys(b.nextSpawn).length === c.slots.filter(u => u !== null).length

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { advanceBattle, createBattle, newKingdom, parseKingdom, replayBattle, type UnitId } from '../lib/kingdom/game';
+import { battleLoadoutChanged } from '../lib/kingdom/battleDebrief';
 
 function watchtowerArmy() {
     const state = newKingdom();
@@ -50,4 +51,13 @@ it('introduces the enemy volley in chapter two and carries over existing Treasur
     expect(loaded.buildings).toEqual(state.buildings);
     expect(createBattle(loaded, 10).config.castleDefense?.enemy).toBe(0);
     expect(createBattle(loaded, 11).config.castleDefense?.enemy).toBe(54);
+});
+
+it('recognizes a Watchtower purchase as a new loadout for the next attempt', () => {
+    const state = watchtowerArmy();
+    const original = createBattle(state, 10);
+    expect(battleLoadoutChanged(state, original)).toBe(false);
+    state.buildings.watchtower = 2;
+    expect(battleLoadoutChanged(state, original)).toBe(true);
+    expect(original.config.castleDefense?.player).toBe(90);
 });
