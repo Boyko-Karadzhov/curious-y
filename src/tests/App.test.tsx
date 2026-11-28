@@ -39,7 +39,7 @@ describe('Learning and global knowledge integration', () => {
         expect(screen.queryByLabelText('Zoom level')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Life mastery')).not.toBeInTheDocument();
         expect(within(screen.getByRole('region', { name: 'Learn' })).queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.queryByText(/How does your body keep its cells supplied/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Why can cells still get fuel hours after a meal/)).not.toBeInTheDocument();
     });
     it('records a provisional insight, updates concept mastery and restores knowledge on reload', async () => {
         let app=mount(); await enter(); await start();
@@ -62,11 +62,11 @@ describe('Learning and global knowledge integration', () => {
     });
     it('keeps a missed dimension unearned and draws a fresh question on Next', async () => {
         mount(); await enter(); await start();
-        await screen.findByRole('heading', {name:/You have not eaten since breakfast/});
-        fireEvent.click(screen.getByRole('button', {name:/Food replaces the need for air/}));
+        await screen.findByRole('heading', {name:/Why can missing meals for a long time/});
+        fireEvent.click(screen.getByRole('button', {name:/Meals make cells create energy from nothing/}));
         await screen.findByText('Why my choice missed'); expect(screen.queryByText('Added to your knowledge base')).not.toBeInTheDocument();
         await collect(); fireEvent.click(screen.getByRole('button', {name:'Next Question'}));
-        await screen.findByRole('heading', {name:/A child says food only fills the stomach/});
+        await screen.findByRole('heading', {name:/Why does food matter beyond filling the stomach/});
         const view=demoJourneyView('demo-user-curious-y','Life'); expect(view.nodes[0].progress.intuition?.successes).toBe(0); expect(view.nodes[0].progress.intuition?.entry).toBeUndefined();
     });
     it('shows topics together and topic practice does not filter the graph', async () => {

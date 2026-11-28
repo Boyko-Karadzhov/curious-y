@@ -32,7 +32,9 @@ export const questionSchema = objectSchema({
         maxItems: 3
     },
 });
-export const ANSWER_RULE = `Return correctAnswer as one {text, feedback} object and wrongAnswers as exactly three {text, feedback} objects. Give four plausible mutually exclusive options, one correct. Wrong answers represent distinct misconceptions. No option letters, positions, all/none of the above, length clues or answer indices; the server shuffles the choices. Use a short concrete reasoning task, without a lecture in the stem. Explanation and feedback appear after answering: show only essential reasoning, with 1-2 sentences of specific feedback per choice. Limits: question 1600 characters, explanation 8000, each answer text 600, each feedback 1400. suggestedQuestions contains zero to three follow-ups, at most 300 characters each. Return every requested JSON field.`;
+export const WHY_QUESTION_RULE = `Open with one or more short sentences that state a true observation or a clearly specified hypothetical outcome and give all facts, rules, and assumptions needed to reason about it. End with exactly one direct "Why …?" question asking the player to explain that observation or outcome. Give unfamiliar facts and define essential terms before the question. The learner should be able to work out the reason from the setup without recalling trivia or guessing what happened. Leave the inference itself for the learner.`;
+export const ANSWER_RULE = `${WHY_QUESTION_RULE}
+Return correctAnswer as one {text, feedback} object and wrongAnswers as exactly three {text, feedback} objects. Each option gives a plausible reason for the stated outcome; the setup must support exactly one. Wrong answers represent distinct misconceptions. No option letters, positions, all/none of the above, length clues or answer indices; the server shuffles the choices. Explanation and feedback appear after answering: show only essential reasoning, with 1-2 sentences of specific feedback per choice. Limits: question 1600 characters, explanation 8000, each answer text 600, each feedback 1400. suggestedQuestions contains zero to three follow-ups, at most 300 characters each. Return every requested JSON field.`;
 export const INTUITION_STEM_LIMIT = 240;
 export const INTUITION_CHOICE_LIMIT = 110;
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
@@ -72,12 +74,20 @@ function validateChoices(q: QuestionContent): void {
     }
 }
 
+export function validateWhyStem(stem: string): void {
+    const factThenWhy = /^\S[^?]*[.!]\s+Why\s+\S[^?]*\?$/u;
+    if (!factThenWhy.test(stem.trim())) {
+        throw new JourneyQuestionError('State the facts in the stem, then end with one direct Why question about the stated result.');
+    }
+}
+
 export function validateQuestionContent(value: unknown): QuestionContent {
     const q = validateQuestionStructure(value);
     if (!validMarkdown(q.question, 1600) || !validMarkdown(q.explanation, 8000)) {
         throw new JourneyQuestionError('Invalid question or explanation. Check lengths and JSON-escaped LaTeX backslashes.');
     }
 
+    validateWhyStem(q.question);
     validateChoices(q);
     if (!Array.isArray(q.suggestedQuestions) || q.suggestedQuestions.length > 3 || q.suggestedQuestions.some(s => !nonempty(s, 300))) {
         throw new JourneyQuestionError('Invalid suggestedQuestions.');

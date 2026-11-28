@@ -2,10 +2,10 @@ import { starterJourney } from '../../../supabase/functions/_shared/journeySeeds
 import { DIMENSION_ORDER, validateJourneyPlan, type JourneyNode } from '../../../supabase/functions/_shared/journey.ts';
 import type { QuestionContent } from '../../../supabase/functions/learning/questionContent';
 
-export const sampleQuestion = (question = 'What can food supply for movement?'): QuestionContent => ({
+export const sampleQuestion = (question = 'Muscles use energy, and food contains chemical energy. Why can eating help you keep moving?'): QuestionContent => ({
     question,
     correctAnswer: {
-        text: 'Chemical energy',
+        text: 'Muscles can use energy transferred from food.',
         feedback: 'Food supplies energy.'
     },
     wrongAnswers: [

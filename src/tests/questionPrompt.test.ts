@@ -70,6 +70,15 @@ it('accepts correctly escaped LaTeX and ordinary Markdown line breaks', () => {
     expect(validateQuestionContent(question)).toEqual(question);
 });
 
+it.each([
+    'Why can eating help you keep moving?',
+    'Muscles use energy. What does food supply?',
+    'Does food contain energy? Why can eating help you keep moving?',
+    'Muscles use energy. Why can eating help you keep moving? What else does food supply?'
+])('rejects a stem without a factual setup followed by one Why question (%s)', question => {
+    expect(() => validateQuestionContent(sampleQuestion(question))).toThrow('State the facts in the stem');
+});
+
 it('accepts structurally valid boss JSON without content review', () => {
     const question = {
         ...sampleQuestion(),

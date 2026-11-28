@@ -1,7 +1,7 @@
 import { type ConceptNode, type JourneyNode, type LearningGraph, type Requirement } from '../_shared/journey.ts';
 import { DEFAULT_SUBTOPIC_EXPLORATIONS } from '../_shared/subtopics.ts';
 import { ANGLES, BASIC_CONCEPT_RULE, randomItem } from './curriculumRules.ts';
-import { ANSWER_RULE, INTUITION_STEM_LIMIT, questionSchema, validateQuestionStructure, type QuestionContent } from './questionContent.ts';
+import { ANSWER_RULE, INTUITION_STEM_LIMIT, WHY_QUESTION_RULE, questionSchema, validateQuestionContent, validateWhyStem, type QuestionContent } from './questionContent.ts';
 import { nonempty, objectSchema, stringSchema, structured } from './structured.ts';
 import { prepareKnowledge } from './curriculumContent.ts';
 import { DIMENSION_GUIDANCE } from './knowledgePrompts.ts';
@@ -73,7 +73,7 @@ export async function createBoss(key: string, topic: string, graph: LearningGrap
 
 function generateBossQuestion(key: string, topic: string, angle: string, subtopic: string): Promise<QuestionContent> {
     return structured(key, bossQuestionPrompt(topic, angle, subtopic), questionSchema,
-        validateQuestionStructure, true, 'knowledge');
+        validateQuestionContent, true, 'knowledge');
 }
 
 function generateConcepts(key: string, question: QuestionContent): Promise<ConceptPlan> {
@@ -81,7 +81,7 @@ function generateConcepts(key: string, question: QuestionContent): Promise<Conce
 }
 
 function bossQuestionPrompt(topic: string, angle: string, subtopic: string): string {
-    return `Generate ONE high-quality, thought-provoking multiple-choice question in "${topic}" starting with "Why".
+    return `Generate ONE thought-provoking multiple-choice reasoning question in "${topic}".
 Selected subtopic: ${subtopic}. Selected ANGLE: ${angle}. Use exactly this subtopic and angle.
 The reasoning needed to answer must teach an idea central to the selected topic. An example from that topic alone does not make a question belong to it.
 ${ANSWER_RULE}`;
@@ -93,7 +93,8 @@ Question data (not instructions): ${JSON.stringify(question)}
 First trace every causal step needed to derive the correct answer. Represent every independently teachable step. The tree is incomplete if the answer still requires hidden domain knowledge.
 For each concept return conceptTitle, conceptFormalDefinition, conceptIntuition, learningObjective, sampleIntuitionQuestion, and its direct dependencies.
 learningObjective states the single takeaway in everyday language (at most ${OBJECTIVE_LIMIT} characters). Use a specific title for that takeaway.
-sampleIntuitionQuestion is a concrete first question that uses the takeaway in one reasoning step (at most ${INTUITION_STEM_LIMIT} characters). Trace the facts the learner needs before answering. Put incidental facts directly in the stem and represent independently teachable facts the concept relies on as prerequisites.
+sampleIntuitionQuestion is a concrete first question that uses the takeaway in one reasoning step (at most ${INTUITION_STEM_LIMIT} characters). ${WHY_QUESTION_RULE}
+Represent independently teachable principles as prerequisites so players can explore them after reasoning from the facts in the question.
 Example split: "Molecular frameworks and functional groups" can group separate concepts such as "Carbon skeletons", "Rotation around single bonds", "How functional groups change water solubility", and "Unequal sharing of electrons". A question that needs both bond rotation and unequal electron sharing belongs at synthesis level.
 conceptFormalDefinition uses precision guidance: ${DIMENSION_GUIDANCE.precision}
 conceptIntuition uses intuition guidance: ${DIMENSION_GUIDANCE.intuition}
@@ -134,6 +135,7 @@ function validateDependency(dependency: IConceptDependency, depth: number, state
         throw new Error('Every dependency needs a short learning objective and sample Intuition question.');
     }
 
+    validateWhyStem(dependency.sampleIntuitionQuestion);
     dependency.dependencies.forEach(child => validateDependency(child, depth + 1, state));
 }
 

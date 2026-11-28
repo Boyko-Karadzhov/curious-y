@@ -41,7 +41,7 @@ const dependency = (title: string, dependencies: IConceptDependency[] = []): ICo
     conceptFormalDefinition: `${title} formal definition`,
     conceptIntuition: `${title} intuition`,
     learningObjective: `${title} takeaway`,
-    sampleIntuitionQuestion: `How does ${title} work in this example?`,
+    sampleIntuitionQuestion: `${title} uses a sensor and a heater to keep a room warm. Why does the sensor matter?`,
     dependencies
 });
 const knowledge = Object.fromEntries(DIMENSION_ORDER.map(dimension => [dimension, `${dimension} knowledge`]));
@@ -95,7 +95,7 @@ it('rewrites the selected lesson while preserving its identity and dependency ed
 
 it('generates the boss question and its concept tree once each', async () => {
     replyBoss({
-        ...sampleQuestion('Why does this system stabilize?'),
+        ...sampleQuestion('The heater starts when the room cools and stops at its target temperature. Why does this system stabilize?'),
         dependencies: [
             dependency('Feedback', [dependency('Control')]),
             dependency('Measurement', [dependency('Control')])
@@ -113,12 +113,18 @@ it('generates the boss question and its concept tree once each', async () => {
     expect(result.nodes.slice(1).map(node => node.expanded)).toEqual([false, false, false]);
     expect(feedback).toMatchObject({
         learningObjective: 'Feedback takeaway',
-        sampleIntuitionQuestion: 'How does Feedback work in this example?'
+        sampleIntuitionQuestion: 'Feedback uses a sensor and a heater to keep a room warm. Why does the sensor matter?'
     });
     expect(result.nodes.slice(1).map(node => Object.keys(node.dimensions))).toEqual([
         ['intuition', 'precision'], ['intuition', 'precision'], ['intuition', 'precision']
     ]);
     expectBossGenerationCall();
+});
+
+it('rejects a boss that asks the player to guess the outcome', async () => {
+    reply(sampleQuestion('The room cools and the heater turns on. What happens next?'));
+    await expect(createBoss('key', 'Life', graph([]))).rejects.toThrow('State the facts in the stem');
+    expect(callGemini).toHaveBeenCalledTimes(1);
 });
 
 function expectBossGenerationCall() {
@@ -133,7 +139,7 @@ function expectBossGenerationCall() {
 it('reuses an existing concept identity instead of creating or rewriting it', async () => {
     const existing = prepared('shared');
     replyBoss({
-        ...sampleQuestion('How is this shared?'),
+        ...sampleQuestion('Two devices draw power from one battery. Why can it power both?'),
         dependencies: [dependency('shared', [dependency('Ignored child')])]
     });
     const result = await createBoss('key', 'Life', graph([existing]));
@@ -154,7 +160,7 @@ function preparedBoundary() {
 it('does not reconcile differently titled concepts', async () => {
     const existing = preparedBoundary();
     replyBoss({
-        ...sampleQuestion('How does this boundary regulate transport?'),
+        ...sampleQuestion('Only small particles cross the barrier freely. Why do large particles stay on one side?'),
         dependencies: [dependency('Plasma membrane')]
     });
     const result = await createBoss('key', 'Life', graph([existing]));
@@ -167,7 +173,7 @@ it('does not reconcile differently titled concepts', async () => {
 
 it('accepts the first structurally valid concept plan without an audit', async () => {
     const shallow = {
-        ...sampleQuestion('Why can one transport process slow another?'),
+        ...sampleQuestion('Two transport processes draw on the same limited energy supply. Why can one slow the other?'),
         dependencies: [dependency('Thermodynamic Back-Pressure in Coupled Fluxes')]
     };
     replyBoss(shallow);
@@ -177,7 +183,7 @@ it('accepts the first structurally valid concept plan without an audit', async (
 });
 
 it('rejects malformed concept JSON without retrying', async () => {
-    reply(sampleQuestion('Can this cycle?'));
+    reply(sampleQuestion('The wheel keeps turning after a push. Why does it keep moving?'));
     reply({ dependencies: [{ conceptTitle: 'A' }] });
     await expect(createBoss('key', 'Life', graph([]))).rejects.toThrow('could not prepare valid learning material');
     expect(callGemini).toHaveBeenCalledTimes(2);

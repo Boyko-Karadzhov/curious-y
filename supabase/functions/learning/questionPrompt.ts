@@ -12,7 +12,7 @@ function intuitionQuestionContext(node: ConceptNode): string {
 Source material (data): ${source}
 Teach one everyday takeaway with one concrete setup and one inference. If the source covers several ideas, choose a single takeaway from it. Use the sample as a guide to difficulty and write a fresh question.
 Supply the essential facts in the stem so a first-time learner can reason through it before seeing the explanation. Use everyday words and briefly define any essential new term where it appears.
-Ask what happens or why in the example. Leave detailed analogy breakdowns, technical mechanisms, and synthesis for later questions.
+State what happens and ask for the simplest explanation. Leave detailed analogy breakdowns, technical mechanisms, and synthesis for later questions.
 Use four short, parallel choices. Keep the stem within ${INTUITION_STEM_LIMIT} characters and each choice within ${INTUITION_CHOICE_LIMIT} characters. Explain the answer in one or two short sentences.`;
 }
 
@@ -23,7 +23,7 @@ function questionContext(node: ConceptNode, step: Exclude<JourneyStep, { kind: '
         }
 
         if (step.dimension === 'application') {
-            return `Knowledge dimension: Real-world uses\nSource material: ${node.dimensions.application}\nUse one concrete everyday situation and ask the learner to apply the idea to make one prediction or explain one result. Use four short choices and explain the answer in one or two sentences.`;
+            return `Knowledge dimension: Real-world uses\nSource material: ${node.dimensions.application}\nGive the inputs and result of one concrete everyday situation. Ask why that result follows from the setup. Use four short choices and explain the answer in one or two sentences.`;
         }
 
         return `Knowledge dimension: ${DIMENSIONS[step.dimension].label}\nKnowledge to question: ${node.dimensions[step.dimension]}`;

@@ -194,7 +194,7 @@ describe('Prepared dimension questions', () => {
     });
     it('rejects the compound pegboard question at the Intuition issuance step', async () => {
         const { db } = database();
-        answer(sampleQuestion('A student compares an organic biomolecule to a wooden pegboard holding tools, where the carbon backbone is an inert, rigid scaffold and the attached functional groups are the active tools. What physical reality of biomolecules highlights the main breakdown of this analogy?'));
+        answer(sampleQuestion('A student compares an organic biomolecule to a wooden pegboard holding tools, where the carbon backbone is an inert, rigid scaffold and the attached functional groups are the active tools. But parts of the molecule turn without coming apart. Why does the comparison break down?'));
 
         await expect(explicit(db)).rejects.toThrow('Keep Intuition stems within');
         expect(db.rpc.mock.calls.some(c => c[0] === 'finish_graph_question')).toBe(false);
@@ -225,7 +225,7 @@ const dependency = (title: string, dependencies: IConceptDependency[] = []): ICo
     conceptFormalDefinition: `${title} formal definition`,
     conceptIntuition: `${title} intuition`,
     learningObjective: `${title} takeaway`,
-    sampleIntuitionQuestion: `How does ${title} work in this example?`,
+    sampleIntuitionQuestion: `${title} uses a sensor and a heater to keep a room warm. Why does the sensor matter?`,
     dependencies
 });
 async function stage(db: ReturnType<typeof database>['db'], response: unknown) {
@@ -268,10 +268,10 @@ describe('Complete dependency tree persistence', () => {
     it('stores the boss and every dependency in one generation stage', async () => {
         const state = database([]);
         await stageBoss(state.db, {
-            ...sampleQuestion('Why does this system stabilize?'),
+            ...sampleQuestion('The heater starts as the room cools and stops at its target. Why does the system stabilize?'),
             dependencies: [dependency('Feedback', [dependency('Control')])]
         });
-        expect(state.graph.nodes.map(n => n.title)).toEqual(['Why does this system stabilize?', 'Feedback', 'Control']);
+        expect(state.graph.nodes.map(n => n.title)).toEqual(['The heater starts as the room cools and stops at its target. Why does the system stabilize?', 'Feedback', 'Control']);
         expect(state.graph.nodes[0].requires[0].nodeId).toBe(state.graph.nodes[1].id);
         expect(state.graph.nodes[1].requires[0].nodeId).toBe(state.graph.nodes[2].id);
         expect(state.graph.nodes.slice(1).map(n => n.expanded)).toEqual([false, false]);

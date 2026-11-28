@@ -28,13 +28,13 @@ Every learning session should produce visible progress. Randomness can change th
 
 Learning should be easy to start, with short questions and clear language. Minimize unnecessary friction while preserving the thought needed to understand an idea. Multiple-choice questions are our main format.
 
-Players do not need prior knowledge to participate. Guessing is welcome, and mistakes are opportunities to learn. Teach through questions and brief explanations: reveal why an answer is correct, not just which option was correct.
+Give players the facts, conditions, and definitions they need before they answer. State a true observation or the result of a clearly specified hypothetical, then ask one direct “Why?” question about it. Each choice offers an explanation for that result. Players reason from the setup and learn from mistakes through brief feedback.
 
 Players should progress through engaging with ideas, not merely tapping through questions. Give them opportunities to revisit or apply an insight so that understanding has value beyond the first answer.
 
 More demanding exercises can be introduced when the reward makes the extra effort feel worthwhile, such as earning premium currency to speed up an upgrade.
 
-We do not need to provide a complete learning course. Our aim is to spark curiosity through regular encounters with interesting ideas and encourage players to explore further themselves. Prioritize "Why" questions that reveal how or why something works over isolated trivia.
+We do not need to provide a complete learning course. Our aim is to spark curiosity through regular encounters with interesting ideas and encourage players to explore further themselves.
 
 ## Daily routine
 

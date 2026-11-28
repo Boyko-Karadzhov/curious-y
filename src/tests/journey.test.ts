@@ -94,7 +94,7 @@ describe('Discovery journeys', () => {
             throw new Error('Expected a concept.');
         }
 
-        const q = sampleQuestion('What can food provide?');
+        const q = sampleQuestion();
         expect(validateJourneyQuestion(q, [])).toEqual(q);
         expect(journeyQuestionPrompt(node, {
             kind: 'dimension',
@@ -106,7 +106,7 @@ describe('Discovery journeys', () => {
             dimension: 'boundaries'
         });
         expect(prompt).toContain(node.dimensions.boundaries);
-        expect(prompt).toContain('four plausible mutually exclusive options');
+        expect(prompt).toContain('Each option gives a plausible reason for the stated outcome');
         expect(prompt).not.toContain('knowledgeEntry');
         expect(prompt).not.toContain(plan.nodes.at(-1)!.title);
     });
@@ -116,7 +116,7 @@ describe('Discovery journeys', () => {
         ['Так', 'Ні', 'Іноді', 'Невідомо'],
     ])('preserves meaningful distinctions between answer options: %s', (...options) => {
         const q = {
-            ...sampleQuestion('Which prediction follows?'),
+            ...sampleQuestion('Both draws use the same rule. Why can their results differ?'),
             correctAnswer: {
                 text: options[0],
                 feedback: 'Correct'
