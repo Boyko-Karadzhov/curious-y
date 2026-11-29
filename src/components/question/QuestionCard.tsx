@@ -28,7 +28,7 @@ type QuestionCardProps = CollectionControls & {
   isLoadingNext: boolean;
   availableTopics: string[];
   onScrollToChat?: () => void;
-  rewardPreview?: string;
+  rewardPreview?: React.ReactNode;
   goalAction?: {
       label: string;
       run: () => void

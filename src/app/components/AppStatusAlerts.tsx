@@ -21,7 +21,9 @@ export function AppStatusAlerts({
         <>
             {kingdomError && (
                 <div role="alert" className="rounded-2xl p-4 bg-rose-50 border border-rose-200 text-sm text-rose-800">
-                    {kingdomError}
+                    {/^You need \d+ .+ more\.$/.test(kingdomError)
+                        ? 'You do not have enough resources for this action.'
+                        : kingdomError}
                     <button type="button" className="ml-3 underline font-bold" onClick={onRetryKingdom}>
                         Retry Castle action
                     </button>

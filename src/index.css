@@ -157,13 +157,28 @@
 }
 
 .resource-source:hover .resource-source-tip,
-.resource-source:focus .resource-source-tip {
+.resource-source:focus .resource-source-tip,
+.resource-amount:focus-within .resource-source-tip {
   display: block;
 }
 
-.resource-source:nth-last-child(-n + 3) .resource-source-tip {
+.resource-bar .resource-source:nth-last-child(-n + 3) .resource-source-tip {
   right: 0;
   left: auto;
+}
+
+.resource-amount > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.resource-amount .resource-source-tip {
+  top: 100%;
+}
+
+.resource-amount .resource-source-tip[data-above="true"] {
+  top: auto;
+  bottom: 100%;
 }
 
 .battle-scenery {

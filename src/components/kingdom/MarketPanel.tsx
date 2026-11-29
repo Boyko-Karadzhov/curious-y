@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { KNOWLEDGE_RESOURCES } from '../../../supabase/functions/_shared/resources';
 import { tradeCost, tradeYield, type Action, type Kingdom, type TradeResource } from '../../lib/kingdom/game';
+import { ResourceAmount } from '../game/ResourceAmount';
+import { resourceBalance } from '../game/resourceDetails';
 
 const labels: Record<string, string> = Object.fromEntries(KNOWLEDGE_RESOURCES.map(resource => [resource.topic, resource.name]));
 const economic: TradeResource[] = ['gold', 'food', 'metal'];
@@ -20,7 +22,7 @@ export function MarketPanel({ state, perform, blocked }: {
     const [notice, setNotice] = useState('');
     const options = group === 'economic' ? economic : knowledge;
     const cost = tradeCost(from, to, amount, state.buildings.market);
-    const available = knowledge.includes(from) ? state.tokens[from as keyof typeof state.tokens] : state[from as 'gold' | 'food' | 'metal'];
+    const available = resourceBalance(state, from);
     const run = async () => {
         setBusy(true);
         try {
@@ -52,7 +54,7 @@ export function MarketPanel({ state, perform, blocked }: {
             }
         }}>{options.map(item => <option key={item} value={item}>{name(item)}</option>)}</select></label>
         <label className="block">{to === 'gold' ? `${name(from)} to sell` : `${name(to)} to receive`}<input className="mt-1 w-full rounded-lg border p-2" type="number" min="1" max="1000" value={amount} onChange={event => setAmount(Math.max(1, Math.min(1000, Number(event.target.value) || 1)))} /></label>
-        <p>Give {cost} {name(from)} · Receive {tradeYield(from, to, amount, state.buildings.market)} {name(to)}</p>
+        <p>Give <ResourceAmount state={state} resource={from} amount={cost} /> · Receive <ResourceAmount state={state} resource={to} amount={tradeYield(from, to, amount, state.buildings.market)} /></p>
         <button type="button" className="min-h-11 w-full rounded-xl bg-brand-600 px-4 text-white disabled:opacity-40" disabled={blocked || busy || available < cost} onClick={() => void run()}>{busy ? 'Trading…' : 'Trade'}</button>
         <p role="status">{notice}</p>
     </section>;

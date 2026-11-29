@@ -193,10 +193,10 @@ describe('Playable Phase I journey', () => {
         expect(plot).toHaveAccessibleDescription('Tracked goal. Build available');
         expect(within(plot).getByTitle('Build available')).toBeInTheDocument();
         fireEvent.click(plot);
-        const build = screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' });
+        const build = screen.getByRole('button', { name: 'Build Recruitment Hall' });
         expect(within(build).getByTitle('Build available')).toBeInTheDocument();
         fireEvent.click(build);
-        const recruit = await screen.findByRole('button', { name: 'Recruit · 8 Food' });
+        const recruit = await screen.findByRole('button', { name: 'Recruit' });
         expect(within(recruit).getByTitle('Recruitment available')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Recruitment Hall · Level 1' })).toHaveAccessibleDescription('Recruitment available');
         expect(navigation.getByTitle('Castle actions available')).toBeInTheDocument();
@@ -260,7 +260,7 @@ describe('Playable Phase I journey', () => {
         localStorage.setItem(`curious_y_phase1_v1_${userId}`,JSON.stringify(s));
         const view=mount();fireEvent.click(await screen.findByRole('button',{name:'Castle · Level 1'}));
         fireEvent.click(await screen.findByRole('button',{name:/Recruitment Hall.*level 1/i}));
-        fireEvent.click(await screen.findByRole('button',{name:'Recruit · 8 Food'}));
+        fireEvent.click(await screen.findByRole('button',{name:'Recruit'}));
         await waitFor(()=>expect(Object.keys(loadKingdom(userId).units)).toHaveLength(3));
         fireEvent.click(screen.getByRole('button',{name:'Battle'}));
         expect(Object.values(loadKingdom(userId).units)[0].investedXP).toBe(0);
@@ -415,8 +415,8 @@ describe('Playable Phase I journey', () => {
         await earthLifeAnswers();
         fireEvent.click(screen.getByRole('button',{name:'Battle'}));
         fireEvent.click(await screen.findByRole('button',{name:'Go to Recruitment Hall'}));
-        fireEvent.click(screen.getByRole('button',{name:'Build Recruitment Hall · 5 Essence · 5 Astral Dust'}));
-        fireEvent.click(await screen.findByRole('button',{name:'Recruit · 8 Food'}));
+        fireEvent.click(screen.getByRole('button',{name:'Build Recruitment Hall'}));
+        fireEvent.click(await screen.findByRole('button',{name:'Recruit'}));
         await waitFor(()=>expect(Object.keys(loadKingdom(userId).units)).toHaveLength(3));
     }
 
@@ -462,7 +462,7 @@ describe('Playable Phase I journey', () => {
         let app = mount();
         await earthLifeAnswers();
         fireEvent.click(screen.getByRole('button', { name: 'Go to Recruitment Hall' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall' }));
         await screen.findByText('Goal complete! Choose a new goal below.');
         app.unmount(); app = mount();
         fireEvent.click(await screen.findByRole('button', { name: 'Learn' }));
@@ -625,12 +625,12 @@ describe('Playable Phase I journey', () => {
         expect(screen.queryByRole('button', { name: /guild|gacha|equipment/i })).not.toBeInTheDocument();
         expect(screen.queryByText(/Ranked arena|Silver II|trophies|Archive Key|gems|knowledge yield|Daily orders|11h 42m|00:43/i)).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' }));
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' })).toBeEnabled());
-        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Build Recruitment Hall' })).toBeEnabled());
+        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall' }));
         await screen.findByRole('button', { name: 'Recruitment Hall · Level 1' });
         expect(loadKingdom(userId).gold).toBe(0);
         expect(screen.getByRole('region', { name: 'Resources' })).toHaveTextContent('Essence');
-        fireEvent.click(screen.getByRole('button',{name:'Recruit · 8 Food'}));
+        fireEvent.click(screen.getByRole('button',{name:'Recruit'}));
         await waitFor(()=>expect(Object.keys(loadKingdom(userId).units)).toHaveLength(3));
         fireEvent.click(screen.getByRole('button', { name: 'Militia available · Go to empty square 1' }));
         expect(screen.getByRole('button', { name: 'Battle' })).toHaveAttribute('aria-pressed', 'true');
@@ -715,10 +715,10 @@ describe('Playable Phase I journey', () => {
         expect(screen.queryByRole('button', { name: 'Start battle' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Castle · Level 1' }));
         fireEvent.click(screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' }));
-        expect(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' })).toBeDisabled();
-        expect(screen.getByText('Need 5 Essence · 5 Astral Dust more.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Build Recruitment Hall' })).toBeDisabled();
+        expect(screen.getByText(/Need.*more\./)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' }));
-        expect(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Build Recruitment Hall' })).toBeDisabled();
     });
 
     it('resets Castle progress together with learning after explicit confirmation', async () => {

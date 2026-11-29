@@ -21,6 +21,7 @@ export function LearnView({ app, goalCard }: LearnViewProps) {
                     : learning.learningBlocked}
                 pendingReward={learning.hasPendingReward}
                 state={kingdom.state}
+                unavailable={kingdom.unavailable}
                 onCastle={() => navigation.setView('castle')}
                 goalCard={goalCard}
             />

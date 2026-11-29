@@ -1,4 +1,4 @@
-import { advanceBattle, availableProduction, battleSeconds, createBattle, eligibleUnit, replayBattle, recruitmentCost, tradeCost, unitDefinition, upgradeStatus, type ArmySlots, type Battle, type Fighter, type Kingdom } from './game';
+import { advanceBattle, availableProduction, battleSeconds, createBattle, eligibleUnit, replayBattle, recruitmentCost, tradeCost, unitDefinition, upgradeStatus, type ArmySlots, type Battle, type BuildingCost, type Fighter, type Kingdom } from './game';
 import { classDamageMultiplier } from '../../../supabase/functions/_shared/units';
 import { trainingSuggestion } from './unitTraining';
 
@@ -73,6 +73,7 @@ type Improvement = {
     reason: string;
     destination: 'army' | 'farm' | 'barracks' | 'collect' | 'learn' | 'roster' | 'application' | 'market';
     slots?: ArmySlots;
+    cost?: BuildingCost;
 };
 
 function classOf(unitId: Parameters<typeof unitDefinition>[0]) {
@@ -97,12 +98,13 @@ function recruitImprovement(state: Kingdom): Improvement | undefined {
     }
 
     if (!state.buildings.farm) {
-        const ready = upgradeStatus(state, {
+        const { ready, cost } = upgradeStatus(state, {
             type: 'building',
             id: 'farm'
-        }).ready;
+        });
         return ready ? {
-            label: 'Build Farm · 5 Essence',
+            label: 'Build Farm',
+            cost,
             reason: 'The first harvest gives you 8 Food, enough for one recruitment pack.',
             destination: 'farm'
         }

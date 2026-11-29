@@ -40,7 +40,10 @@ describe('campaign session', () => {
         const state = newKingdom();
         state.food = 0;
         state.tokens.Life = 5;
-        expect(battleImprovement(state).label).toBe('Build Farm · 5 Essence');
+        expect(battleImprovement(state)).toMatchObject({
+            label: 'Build Farm',
+            cost: { Essence: 5 }
+        });
         const built = applyAction(state, {
             type: 'building',
             id: 'farm'

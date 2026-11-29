@@ -2,7 +2,7 @@ import { getKnowledgeGraph } from '../services/backend';
 import { journeyView } from '../../supabase/functions/_shared/journey';
 import { starterJourney } from '../../supabase/functions/_shared/journeySeeds';
 import { startJourney } from './fixtures/journeyUI';
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { practiceJourney, prepareInitialTree, submitServerAnswer, AnswerResult, getServerKingdom, commandServerKingdom, getServerPendingReward, collectServerReward, getServerGoal, setServerGoal, GoalSnapshot, resetServerProgress } from '../services/backend';
@@ -389,7 +389,7 @@ describe('Merged server learning → Phase I journey', () => {
         expect(screen.queryByRole('button', { name: /Complete goal:/ })).not.toBeInTheDocument();
         fireEvent.click(await screen.findByRole('button', { name: 'Reload Castle' }));
         await screen.findByRole('button', { name: 'Learn Life for Essence' });
-        expect(screen.getByRole('region', { name: 'Current progression goal' })).toHaveTextContent('Essence: 0 / 5');
+        expect(within(screen.getByRole('region', { name: 'Current progression goal' })).getByRole('button', { name: '0/5 Essence' })).toHaveAccessibleDescription(/Essence · 0 owned.*Life/);
         expect(commandServerKingdom).not.toHaveBeenCalled();
     });
 
@@ -715,7 +715,8 @@ describe('Merged server learning → Phase I journey', () => {
         });
         fireEvent.click(await screen.findByRole('button', { name: `Learn ${topic} for ${resource}` }));
         await screen.findByText(question.questionText);
-        expect(screen.getByText(`Earn ${resource} for the Recruitment Hall · 0/5 funded`)).toBeVisible();
+        const funding = screen.getByText('Recruitment Hall funding ·');
+        expect(within(funding).getByRole('button', { name: `0/5 ${resource}` })).toBeVisible();
         expect(practiceJourney).toHaveBeenCalledExactlyOnceWith(topic, expect.any(Object));
         expect(screen.queryByRole('button', { name: `Choose topic ${topic}` })).not.toBeInTheDocument();
     });
@@ -817,8 +818,8 @@ describe('Merged server learning → Phase I journey', () => {
         await screen.findByRole('button', { name: 'Next Question' });
         fireEvent.click(screen.getByRole('button', { name: 'Castle · Level 1' }));
         fireEvent.click(screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' }));
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' })).toBeEnabled());
-        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Build Recruitment Hall' })).toBeEnabled());
+        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall' }));
         await screen.findByRole('button', { name: 'Recruitment Hall · Level 1' });
     });
 

@@ -1,8 +1,9 @@
-import { BUILDING_DEFINITIONS, BUILDINGS, Kingdom, UpgradeAction, formatCost, hasBattleReward, stageLabel } from '../../lib/kingdom/game';
+import { BUILDING_DEFINITIONS, BUILDINGS, Kingdom, UpgradeAction, hasBattleReward, stageLabel } from '../../lib/kingdom/game';
 import { goalOptions, goalProgress, goalTitle, ProgressionGoal } from '../../lib/kingdom/goals';
 import { KNOWLEDGE_RESOURCES } from '../../game/economy';
 import { TopicName } from '../../types';
 import { HelpTip } from '../common/HelpTip';
+import { ResourceAmount, ResourceCost } from './ResourceAmount';
 
 export interface ProgressionGoalProps {
   state: Kingdom;
@@ -41,17 +42,17 @@ export function ProgressionGoalCard({ state, goal, onSelect, unavailable, prefer
             <h3 className="font-bold">{goalTitle(goal)}</h3>
             <p tabIndex={-1} role="status" className="text-sm font-semibold text-brand-800">{progress.invalid ? 'This target is no longer available. Choose a new goal below.' : progress.complete ? 'Goal complete! Choose a new goal below.' : progress.ready ? 'Ready to act in Castle!' : `${progress.affordable ? 'Affordable. ' : ''}${progress.blocker ?? 'Collect the missing Resources to make progress.'}`}</p>
             {!progress.invalid && !progress.complete && <>
-                <p className="text-xs">Price: {formatCost(progress.cost)}</p>
+                <p className="text-xs">Price: <ResourceCost state={state} cost={progress.cost} /></p>
                 {progress.requiredCastle > state.castle && <div className="space-y-2"><p className="text-xs">Unlock: Castle level {progress.requiredCastle} required.</p><button type="button" className={button} disabled={preferenceSaving} onClick={() => select({
                     type: 'castle',
                     level: state.castle + 1
                 })}>Make Castle upgrade my goal</button></div>}
                 <ul className="space-y-2 text-sm">
                     {KNOWLEDGE_RESOURCES.filter(r => progress.cost[r.name]).map(resource => <li key={resource.key}>
-                        <p>{resource.name}: {state.tokens[resource.topic]} / {progress.cost[resource.name]}{progress.missing[resource.name] ? ` · Need ${progress.missing[resource.name]} more` : ' · Funded'}</p>
+                        <p><ResourceAmount state={state} resource={resource.topic} amount={`${state.tokens[resource.topic]}/${progress.cost[resource.name]}`} />{progress.missing[resource.name] ? ` · Need ${progress.missing[resource.name]} more` : ' · Funded'}</p>
                         {!!progress.missing[resource.name] && <button type="button" className={`${button} mt-1 w-full`} disabled={!!learningBlocked} onClick={() => onLearnTopic(resource.topic)}>Learn {resource.topic} for {resource.name}</button>}
                     </li>)}
-                    {!!progress.cost.Gold && <li><p>Gold: {state.gold} / {progress.cost.Gold}{progress.missing.Gold ? ` · Need ${progress.missing.Gold} more` : ' · Funded'}</p>
+                    {!!progress.cost.Gold && <li><p><ResourceAmount state={state} resource="gold" amount={`${state.gold}/${progress.cost.Gold}`} />{progress.missing.Gold ? ` · Need ${progress.missing.Gold} more` : ' · Funded'}</p>
                         {!!progress.missing.Gold && <><button type="button" className={`${button} mt-1 w-full`} onClick={onBattle}>{battleLabel}</button>{!hasArmy && <p className="mt-1 text-xs">Build a military building, recruit, then equip a unit to earn Gold in battle.</p>}</>}
                     </li>}
                 </ul>

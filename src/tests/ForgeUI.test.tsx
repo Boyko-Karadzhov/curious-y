@@ -24,9 +24,9 @@ describe('Forge workshop',()=>{
         }
 
         render(<Workshop/>);expect(screen.getAllByText('Empty',{exact:true})).toHaveLength(15);
-        fireEvent.click(screen.getByRole('button',{name:/Forge · 8/}));await screen.findByText('Just forged');expect(screen.getByRole('button',{name:/Forge · 8/})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Equip item'}));await waitFor(()=>expect(screen.queryByText('Just forged')).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole('button',{name:'Forge'}));await screen.findByText('Just forged');expect(screen.getByRole('button',{name:'Forge'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Equip item'}));await waitFor(()=>expect(screen.queryByText('Just forged')).not.toBeInTheDocument());
         expect(within(screen.getByRole('region',{name:'Melee equipment'})).getByText('Tier 1')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button',{name:/Forge · 8/}));const replace=await screen.findByRole('button',{name:'Equip & sell old · +8 Gold'});fireEvent.click(replace);await screen.findByText('8 Gold',{exact:true});
+        fireEvent.click(screen.getByRole('button',{name:'Forge'}));const replace=await screen.findByRole('button',{name:'Equip & sell old · +8 Gold'});fireEvent.click(replace);await screen.findByText('8 Gold',{exact:true});
     });
     it('shows durable pending decisions on reload, serializes clicks and leaves failures reviewable',async()=>{
         const pending=applyAction(ready(),{type:'forge'},{
@@ -40,6 +40,6 @@ describe('Forge workshop',()=>{
         });
     });
     it('routes missing resources to learning and distinguishes Siege slots',()=>{
-        const s:Kingdom=ready();s.metal=1;render(<ForgePanel state={s} blocked={false} perform={vi.fn()}/>);expect(screen.getByRole('button',{name:/Forge · 8/})).toBeDisabled();expect(screen.getByText(/Collect Metal from the Smelter/)).toBeInTheDocument();const siege=screen.getByRole('region',{name:'Siege equipment'});expect(within(siege).getByText('Ammunition')).toBeInTheDocument();expect(within(siege).getByText('Doctrine')).toBeInTheDocument();
+        const s:Kingdom=ready();s.metal=1;render(<ForgePanel state={s} blocked={false} perform={vi.fn()}/>);expect(screen.getByRole('button',{name:'Forge'})).toBeDisabled();expect(screen.getByText(/Collect Metal from the Smelter/)).toBeInTheDocument();const siege=screen.getByRole('region',{name:'Siege equipment'});expect(within(siege).getByText('Ammunition')).toBeInTheDocument();expect(within(siege).getByText('Doctrine')).toBeInTheDocument();
     });
 });

@@ -1,13 +1,15 @@
 import { CSSProperties, ReactNode, useRef, useState } from 'react';
-import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, Kingdom, battleReward, dailyTribute, hasBattleReward, stageLabel, unitDefinition } from '../../lib/kingdom/game';
+import { capacityUsed, spawnKey, Action, Battle, battleSeconds, UNITS, Kingdom, battleReward, dailyTribute, hasBattleReward, stageLabel, unitDefinition, type BuildingCost } from '../../lib/kingdom/game';
 import { UnitPortrait } from '../kingdom/UnitPortrait';
 import { collectGold } from './collectResources';
 import { battleChange, battleLoadoutChanged, battleOutcome, type battleFrontline, type BattleOutcome } from '../../lib/kingdom/battleDebrief';
+import { ResourceCost } from './ResourceAmount';
 
 export type BattleCoach = {
     previous?: BattleOutcome;
     label: string;
     reason: string;
+    cost?: BuildingCost;
     frontline?: ReturnType<typeof battleFrontline>;
     improve: () => void;
 };
@@ -184,6 +186,7 @@ function BattleResultActions({ props, label, pendingReward, collecting, hasArmy,
     const improveFirst = loss && !!coach && !battleLoadoutChanged(state, battle);
     return <>
         {loss && <DefeatDebrief battle={battle} coach={coach} />}
+        {loss && coach?.cost && <p className="mt-1 text-xs text-slate-300">Cost <ResourceCost state={props.unavailable ? undefined : state} cost={coach.cost} /></p>}
         {improveFirst && <button type="button" className={primaryAction} disabled={blocked} onClick={coach.improve}>{coach.label}</button>}
         <button type="button" className={improveFirst ? secondaryAction : primaryAction}
             disabled={blocked || collecting || (!pendingReward && !hasArmy)}

@@ -44,7 +44,7 @@ const savedRoster = () => JSON.parse(screen.getByTestId('state').textContent!) a
 describe('Recruitment and deliberate merge interface',()=>{
     it('offers training after a duplicate pack and waits for explicit confirmation', async () => {
         render(<Harness initial={equippedStarter()} />);
-        fireEvent.click(screen.getByRole('button', { name: /^Recruit ·/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Recruit' }));
         await screen.findAllByRole('button', { name: 'Review training' });
         expect(hallDecision().getByText(/Level 1 → 2 \(\+20 XP\)/)).toBeVisible();
         fireEvent.click(hallDecision().getByRole('button', { name: 'Review training' }));
@@ -58,7 +58,7 @@ describe('Recruitment and deliberate merge interface',()=>{
 
     it('keeps spares for later and lets a player equip one after revisiting', async () => {
         render(<Harness initial={equippedStarter()} />);
-        fireEvent.click(screen.getByRole('button', { name: /^Recruit ·/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Recruit' }));
         await screen.findAllByRole('button', { name: 'Keep for later' });
         fireEvent.click(hallDecision().getByRole('button', { name: 'Keep for later' }));
         expect(hallDecision().queryByRole('button', { name: 'Review training' })).not.toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('Recruitment and deliberate merge interface',()=>{
 
     it('reveals three independent copies, keeps duplicates and merges only selected donors',async()=>{
         const s=newKingdom();s.buildings.barracks=1;s.tokens.Life=s.tokens['Earth & Space']=30;render(<Harness initial={s}/>);
-        const recruit=()=>fireEvent.click(screen.getByRole('button',{name:/^Recruit ·/}));recruit();await screen.findAllByText('New discovery!');recruit();
+        const recruit=()=>fireEvent.click(screen.getByRole('button',{name:'Recruit'}));recruit();await screen.findAllByText('New discovery!');recruit();
         await waitFor(()=>expect(Object.keys(JSON.parse(screen.getByTestId('state').textContent!).units)).toHaveLength(6));
         fireEvent.click(within(screen.getByRole('group',{name:'Owned copies'})).getByRole('button',{name:/Militia · #1/}));
         const donors=screen.getAllByRole('checkbox');expect(donors).toHaveLength(3);fireEvent.click(donors[0]);fireEvent.click(donors[1]);
@@ -123,8 +123,8 @@ describe('Recruitment and deliberate merge interface',()=>{
     it('routes deficits, prevents double submission and does not replay a saved reveal',async()=>{
         const s=newKingdom();s.buildings.barracks=1;s.food=5;let finish!:(ok:boolean)=>void;const perform=vi.fn(()=>new Promise<boolean>(r=>finish=r));
         const view=render(<RecruitmentPanel state={s} id="barracks" blocked={false} perform={perform}/>);
-        expect(screen.getByText(/Need 3 Food more/)).toBeInTheDocument();
-        s.food=8;view.rerender(<RecruitmentPanel state={s} id="barracks" blocked={false} perform={perform}/>);const button=screen.getByRole('button',{name:/^Recruit ·/});fireEvent.click(button);fireEvent.click(button);expect(perform).toHaveBeenCalledOnce();await act(async()=>finish(false));
+        expect(screen.getByRole('button', { name: '3 Food' })).toHaveAccessibleDescription(/Food · 5 owned.*Farm/);
+        s.food=8;view.rerender(<RecruitmentPanel state={s} id="barracks" blocked={false} perform={perform}/>);const button=screen.getByRole('button',{name:'Recruit'});fireEvent.click(button);fireEvent.click(button);expect(perform).toHaveBeenCalledOnce();await act(async()=>finish(false));
         const saved=applyAction(s,{
             type:'recruit',
             id:'barracks'

@@ -19,7 +19,6 @@ import { KNOWLEDGE_RESOURCES } from '../../game/economy';
 interface TopicSelectionPromptProps {
   onSelectTopic: (topic?: string) => void;
   isLoading?: boolean;
-  goalResources?: Partial<Record<TopicName, number>>;
 }
 
 interface TopicMeta {
@@ -119,7 +118,6 @@ const TOPIC_METADATA: Record<TopicName, TopicMeta> = {
 export const TopicSelectionPrompt: React.FC<TopicSelectionPromptProps> = ({
     onSelectTopic,
     isLoading = false,
-    goalResources,
 }) => {
     return (
         <div className="space-y-6 animate-fade-in">
@@ -223,7 +221,6 @@ export const TopicSelectionPrompt: React.FC<TopicSelectionPromptProps> = ({
                                         </p>
                                     </div>
                                 </div>
-                                {!!goalResources?.[topic] && <p className="text-xs font-bold text-brand-700">Your goal needs {goalResources[topic]} more {resource.name}</p>}
                                 <div className="pt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-brand-600 transition-colors">
                                     <span aria-hidden="true">{resource.symbol}</span>
                                     <span>Primary resource: {resource.name}</span>

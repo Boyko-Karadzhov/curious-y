@@ -6,6 +6,7 @@ import { QuestionGeneration } from '../../../components/question/QuestionGenerat
 import type { AppController } from '../../hooks/useAppController';
 import { goalProgress, goalTitle, nextGoalTopic } from '../../../lib/kingdom/goals';
 import { KNOWLEDGE_RESOURCES } from '../../../game/economy';
+import { ResourceAmount } from '../../../components/game/ResourceAmount';
 import { equipReinforcement } from '../../../lib/kingdom/battleDebrief';
 import { siegePracticeAvailable } from '../../../../supabase/functions/_shared/campaignPractice';
 
@@ -26,7 +27,7 @@ function recruitmentRewardPreview(app: AppController) {
         return undefined;
     }
 
-    return `Earn ${resource.name} for the Recruitment Hall · ${Math.min(state.tokens[resource.topic], cost)}/${cost} funded`;
+    return <>Recruitment Hall funding · <ResourceAmount state={app.kingdom.unavailable ? undefined : state} resource={resource.topic} amount={`${Math.min(state.tokens[resource.topic], cost)}/${cost}`} /></>;
 }
 
 function campaignBonusUnit({ learning, kingdom: { state } }: AppController) {

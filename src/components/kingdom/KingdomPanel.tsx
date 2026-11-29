@@ -7,13 +7,14 @@ import { KnowledgeTowers } from './KnowledgeTowers';
 import { TopicName } from '../../lib/kingdom/game';
 import React, { useRef, useState } from 'react';
 import { BookOpen, Castle, Flag, Shield, Sparkles } from 'lucide-react';
-import { DOCTRINES, Action, UNITS, BUILDINGS, BUILDING_DEFINITIONS, effectDescription, unitDamagePerSecond, keepAppearance, Kingdom, MAX_LEVEL, formatCost, castleHp, unitStats, upgradeStatus, type BuildingId } from '../../lib/kingdom/game';
+import { DOCTRINES, Action, UNITS, BUILDINGS, BUILDING_DEFINITIONS, effectDescription, unitDamagePerSecond, keepAppearance, Kingdom, MAX_LEVEL, castleHp, unitStats, upgradeStatus, type BuildingId } from '../../lib/kingdom/game';
 import { ProgressionGoal } from '../../lib/kingdom/goals';
 import { type LearningShortcut } from '../../lib/kingdom/learningPath';
 import { MarketPanel } from './MarketPanel';
 import { KeepVisual } from './KeepVisual';
 import { BuildingVisual, CastleMap, CastleSelection } from './CastleMap';
 import { KNOWLEDGE_RESOURCES } from '../../game/economy';
+import { ResourceCost } from '../game/ResourceAmount';
 
 interface Props {
   state: Kingdom;
@@ -119,10 +120,10 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                         }
                     }}>Set recruitment goal</button>}
                     {purchasable && <div className="mt-5 space-y-3 border-t border-slate-200 pt-4">
-                        {level < cap && <div className="text-sm"><p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">{level ? 'Upgrade cost' : 'Construction cost'}</p><p className="mt-1 font-bold">{formatCost(status.cost)}</p></div>}
-                        <button type="button" className={`${button} flex items-center justify-center gap-2`} aria-description={availableAction ?? undefined} disabled={blocked || !status.ready} onClick={() => void perform()}>{availableAction && <AvailableActionIndicator label={availableAction} />}{busy ? 'Saving…' : level >= cap ? `${spec?.name ?? 'Castle'} at max level` : `${level ? 'Upgrade' : 'Build'} ${spec?.name ?? 'Castle'} · ${formatCost(status.cost)}`}</button>
+                        {level < cap && <div className="text-sm"><p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">{level ? 'Upgrade cost' : 'Construction cost'}</p><p className="mt-1 font-bold"><ResourceCost state={unavailable ? undefined : state} cost={status.cost} /></p></div>}
+                        <button type="button" className={`${button} flex items-center justify-center gap-2`} aria-description={availableAction ?? undefined} disabled={blocked || !status.ready} onClick={() => void perform()}>{availableAction && <AvailableActionIndicator label={availableAction} />}{busy ? 'Saving…' : level >= cap ? `${spec?.name ?? 'Castle'} at max level` : `${level ? 'Upgrade' : 'Build'} ${spec?.name ?? 'Castle'}`}</button>
                         {unavailable ? <p className="text-xs text-rose-700">Reload Castle to check availability and make upgrades.</p> : status.blocker && level < cap ? <p className="text-xs text-slate-600">{status.blocker}</p> : null}
-                        {!status.affordable && level < cap && <p className="text-xs text-slate-600">Need {formatCost(status.missing)} more.</p>}
+                        {!unavailable && !status.affordable && level < cap && <p className="text-xs text-slate-600">Need <ResourceCost state={state} cost={status.missing} /> more.</p>}
                         {onSelectGoal && level < cap && <button type="button" disabled={blocked} onClick={() => {
                             setGoalExpanded(true); onSelectGoal(spec ? {
                                 type: 'building',

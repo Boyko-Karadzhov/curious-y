@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Action, Kingdom, RecruitingBuilding, recruitmentCost, recruitmentOdds, formatOdds, formatCost, canAfford, missingCost, RECRUITMENT, unitDefinition } from '../../lib/kingdom/game';
+import { Action, Kingdom, RecruitingBuilding, recruitmentCost, recruitmentOdds, formatOdds, canAfford, missingCost, RECRUITMENT, unitDefinition } from '../../lib/kingdom/game';
+import { ResourceCost } from '../game/ResourceAmount';
 import { AvailableActionIndicator } from './AvailableActionIndicator';
 import { availableCastleAction } from '../../lib/kingdom/availability';
 import { UnitPortrait } from './UnitPortrait';
@@ -54,8 +55,9 @@ export function RecruitmentPanel({ state, id, blocked, perform, onEquipped }: {
 
     return <section aria-label="Recruitment" className="mt-4 space-y-3 border-t border-slate-300 pt-4">
         <p className="text-sm">{count === 0 && id === 'barracks' ? 'Your first pack includes one melee, one ranged, and one swarm unit.' : 'Recruit three units. Equip spare copies in empty slots or use them for training.'}</p>
-        <button type="button" aria-description={availableAction ?? undefined} disabled={!availableAction} onClick={() => void recruit()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 font-bold text-white disabled:opacity-40">{availableAction && <AvailableActionIndicator label={availableAction} />}{busy ? 'Recruiting…' : `Recruit · ${formatCost(cost)}`}</button>
-        {!canAfford(state,cost) && <p className="text-sm">Need {formatCost(missingCost(state,cost))} more. Collect Food from the Farm or trade at the Market.</p>}
+        <p className="text-sm">Recruitment cost <ResourceCost state={state} cost={cost} /></p>
+        <button type="button" aria-description={availableAction ?? undefined} disabled={!availableAction} onClick={() => void recruit()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 font-bold text-white disabled:opacity-40">{availableAction && <AvailableActionIndicator label={availableAction} />}{busy ? 'Recruiting…' : 'Recruit'}</button>
+        {!canAfford(state,cost) && <p className="text-sm">Need <ResourceCost state={state} cost={missingCost(state, cost)} /> more. Collect Food from the Farm or trade at the Market.</p>}
         {state.battle && !state.battle.result && <p className="text-xs">Your battle uses its frozen army. New recruits and merges apply to the next battle.</p>}
         {result?.type === 'recruit' && result.building === id && <div key={result.requestId} role="status" aria-live="polite">
             {result.level > result.previousLevel && <p className="recruit-level font-bold text-emerald-700">Recruitment level {result.previousLevel} → {result.level}!</p>}

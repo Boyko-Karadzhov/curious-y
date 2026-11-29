@@ -65,7 +65,7 @@ describe('Interactive Castle map', () => {
         expect(screen.getByRole('region', { name: 'Recruitment Hall details' })).toHaveFocus();
         expect(plot).toHaveAttribute('aria-pressed', 'true');
         expect(handlers.act).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall · 5 Essence · 5 Astral Dust' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Build Recruitment Hall' }));
         await waitFor(() => expect(handlers.act).toHaveBeenCalledWith({
             type: 'building',
             id: 'barracks'
@@ -77,7 +77,7 @@ describe('Interactive Castle map', () => {
         view.rerender(<KingdomPanel {...handlers} state={state} />);
         expect(screen.getByRole('button', { name: 'Recruitment Hall · Level 1' }).querySelector('.castle-building-ghost')).toBeNull();
         expect(screen.getByRole('status')).toHaveTextContent('Recruitment Hall built to level 1.');
-        fireEvent.click(screen.getByRole('button', { name: 'Recruit · 8 Food' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Recruit' }));
         await waitFor(() => expect(handlers.act).toHaveBeenCalledTimes(2));
     });
 
@@ -91,7 +91,7 @@ describe('Interactive Castle map', () => {
         expect(screen.queryByTitle('Build available')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Recruitment Hall · Empty plot' }));
         expect(screen.getByRole('button', { name: /^Build Recruitment Hall/ })).toBeDisabled();
-        expect(screen.getByText('Need 5 Essence · 5 Astral Dust more.')).toBeInTheDocument();
+        expect(screen.getByText(/Need.*more\./)).toBeInTheDocument();
         view.rerender(<KingdomPanel {...handlers} state={{
             ...rich(),
             castle: 1,
@@ -100,7 +100,7 @@ describe('Interactive Castle map', () => {
                 barracks: 1
             }
         }} />);
-        expect(screen.getByRole('button', { name: /^Recruit ·/ })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Recruit' })).toBeEnabled();
         view.rerender(<KingdomPanel {...handlers} state={rich()} unavailable />);
         expect(screen.getByRole('button', { name: /^Build Recruitment Hall/ })).toBeDisabled();
         expect(screen.queryByTitle('Build available')).not.toBeInTheDocument();
@@ -171,7 +171,7 @@ describe('Interactive Castle map', () => {
             stage: 1
         });
         view.rerender(<KingdomPanel {...handlers} state={fighting} />);
-        expect(screen.getByRole('button', { name: /^Recruit ·/ })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Recruit' })).toBeEnabled();
         fireEvent.click(screen.getByRole('button',{name:'War Academy · Empty plot'}));expect(screen.getByRole('button',{name:/^Build War Academy/})).toBeDisabled();
     });
 });

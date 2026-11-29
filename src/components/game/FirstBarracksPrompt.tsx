@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Kingdom, UpgradeAction } from '../../lib/kingdom/game';
 import { goalProgress, initialGoal } from '../../lib/kingdom/goals';
+import { ResourceAmount } from './ResourceAmount';
 
 interface Props {
   state: Kingdom;
@@ -13,10 +14,12 @@ interface Props {
 
 export function FirstBarracksPrompt({ state, learningBlocked, preferenceSaving, pendingReward, onLearn, onNavigateUpgrade }: Props) {
     const progress = goalProgress(state, initialGoal);
-    const target = 10;
-    const force = Math.min(5,state.tokens.Life) + Math.min(5,state.tokens['Earth & Space']);
+    const essence = progress.cost.Essence ?? 0;
+    const astral = progress.cost['Astral Dust'] ?? 0;
+    const target = essence + astral;
+    const force = Math.min(essence, state.tokens.Life) + Math.min(astral, state.tokens['Earth & Space']);
     const blocked = progress.ready ? preferenceSaving : !!learningBlocked;
-    const lesson = state.tokens.Life < 5
+    const lesson = state.tokens.Life < essence
         ? 'Learn Life for Essence'
         : 'Learn Earth & Space for Astral Dust';
 
@@ -25,7 +28,10 @@ export function FirstBarracksPrompt({ state, learningBlocked, preferenceSaving, 
         <h2 className="mt-1 text-2xl font-black">Build Recruitment Hall</h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-300">{progress.ready ? 'Your Recruitment Hall is funded. Build it in Castle and recruit your first army.' : pendingReward ? 'Collect your learning resources to fund the Recruitment Hall.' : 'Earn Essence from Life and Astral Dust from Earth & Space to build the Hall.'}</p>
         <div className="mt-3 text-left">
-            <p className="flex justify-between gap-2 text-xs font-bold"><span>Essence {state.tokens.Life}/5 · Astral Dust {state.tokens['Earth & Space']}/5</span></p>
+            <p className="flex flex-wrap gap-2 text-xs font-bold">
+                <ResourceAmount state={state} resource="Life" amount={`${state.tokens.Life}/${essence}`} />
+                <ResourceAmount state={state} resource="Earth & Space" amount={`${state.tokens['Earth & Space']}/${astral}`} />
+            </p>
             <div role="progressbar" aria-label="Resources for Recruitment Hall" aria-valuemin={0} aria-valuemax={target} aria-valuenow={force} aria-valuetext={`${force} of ${target} resources collected`} className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/15">
                 <div className="h-full bg-amber-300" style={{ width: `${target ? Math.min(100, force / target * 100) : 100}%` }} />
             </div>

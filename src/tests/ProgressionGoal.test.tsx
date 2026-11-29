@@ -134,19 +134,20 @@ describe('Progression goals use committed Kingdom rules', () => {
     it('reveals explanations on hover or click and dismisses them with Escape or an outside tap', async () => {
         render(<ProgressionGoalCard {...props()} />);
         const help = screen.getByRole('button', { name: 'About your next goal' });
-        expect(screen.queryByText(/New learning and due reviews/)).not.toBeInTheDocument();
+        const helpTip = within(help.parentElement!);
+        expect(helpTip.queryByRole('tooltip')).not.toBeInTheDocument();
         fireEvent.mouseEnter(help.parentElement!);
-        expect(screen.getByRole('tooltip')).toHaveTextContent('Learn → Collect → Build → Recruit');
+        expect(helpTip.getByRole('tooltip')).toHaveTextContent('Learn → Collect → Build → Recruit');
         fireEvent.mouseLeave(help.parentElement!);
-        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(helpTip.queryByRole('tooltip')).not.toBeInTheDocument();
         await userEvent.click(help);
         await userEvent.unhover(help);
-        expect(screen.getByRole('tooltip')).toHaveTextContent('New learning and due reviews earn more.');
+        expect(helpTip.getByRole('tooltip')).toHaveTextContent('New learning and due reviews earn more.');
         await userEvent.keyboard('{Escape}');
-        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(helpTip.queryByRole('tooltip')).not.toBeInTheDocument();
         await userEvent.click(help);
         fireEvent.pointerDown(document.body);
-        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(helpTip.queryByRole('tooltip')).not.toBeInTheDocument();
     });
 
     it('links Gold deficits to battle requirements, the next stage, or the active battle', () => {

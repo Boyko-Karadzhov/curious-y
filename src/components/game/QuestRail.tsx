@@ -3,19 +3,21 @@ import { KnowledgeTowers } from '../kingdom/KnowledgeTowers';
 import { TopicName } from '../../lib/kingdom/game';
 import React from 'react';
 import { Castle, Flag, Hammer } from 'lucide-react';
-import { ARMY_SLOTS, BUILDINGS, MAX_LEVEL, UNITS, Kingdom, buildingCost, castleHp, castleCost, formatCost, stageLabel } from '../../lib/kingdom/game';
+import { ARMY_SLOTS, BUILDINGS, MAX_LEVEL, UNITS, Kingdom, buildingCost, castleHp, castleCost, stageLabel } from '../../lib/kingdom/game';
 import { AvailableActionIndicator } from '../kingdom/AvailableActionIndicator';
 import { KeepVisual } from '../kingdom/KeepVisual';
+import { ResourceCost } from './ResourceAmount';
 
 export const QuestRail: React.FC<{
     state: Kingdom;
+    unavailable?: boolean;
     castleActionAvailable?: boolean;
     onCastle: () => void;
     goalCard?: React.ReactNode;
     onLearnTopic?: (topic: TopicName, shortcut?: LearningShortcut) => void;
     learningBlocked?: string | null;
     pendingReward?: boolean
-}> = ({ state, castleActionAvailable = false, onCastle, goalCard, onLearnTopic, learningBlocked, pendingReward }) => {
+}> = ({ state, unavailable, castleActionAvailable = false, onCastle, goalCard, onLearnTopic, learningBlocked, pendingReward }) => {
     const unitCount = BUILDINGS.filter(b => state.buildings[b.id] > 0).length;
     return <aside className="order-first lg:order-last space-y-4 lg:sticky lg:top-20 lg:self-start" aria-label="Castle progress">
         {goalCard}
@@ -24,7 +26,11 @@ export const QuestRail: React.FC<{
             <h2 className="flex items-center gap-2 font-bold text-white"><Castle className="h-5 w-5 text-amber-300" /> The Keep of Curiosity</h2>
             <div className="flex justify-center"><KeepVisual level={state.castle} /></div>
             <p className="text-sm font-bold text-white">Keep level {state.castle}</p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">{unitCount === 0 ? `Collect ${formatCost(buildingCost('barracks', 0))} to build your Recruitment Hall. New learning and due reviews earn more; mixed-topic rewards split across Resources. Collect daily Gold and conquer territory for more income.` : state.castle < MAX_LEVEL ? `Next Castle upgrade: ${formatCost(castleCost(state.castle))}. Adds ${castleHp(state.castle + 1) - castleHp(state.castle)} HP and unlocks construction.` : 'Castle at maximum level. Recruit and merge units for the next battle.'}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">{unitCount === 0 ? <>
+                Collect <ResourceCost state={unavailable ? undefined : state} cost={buildingCost('barracks', 0)} /> to build your Recruitment Hall. New learning and due reviews earn more; mixed-topic rewards split across Resources. Collect daily Gold and conquer territory for more income.
+            </> : state.castle < MAX_LEVEL ? <>
+                Next Castle upgrade: <ResourceCost state={unavailable ? undefined : state} cost={castleCost(state.castle)} />. Adds {castleHp(state.castle + 1) - castleHp(state.castle)} HP and unlocks construction.
+            </> : 'Castle at maximum level. Recruit and merge units for the next battle.'}</p>
             <button type="button" onClick={onCastle} aria-description={castleActionAvailable ? 'Castle actions available' : undefined} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-3 py-2 text-sm font-black text-amber-950 hover:bg-amber-200">Manage Castle{castleActionAvailable && <AvailableActionIndicator label="Castle actions available" />}</button>
         </section>
         <section className="game-rail-card hidden lg:block text-sm text-slate-200">
