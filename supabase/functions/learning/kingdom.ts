@@ -1,4 +1,4 @@
-import { DOCTRINES, TRADE_RESOURCES, applyAction, battleSpeed, settleBattle, refreshTribute, ARMY_SLOTS, BUILDING_DEFINITIONS, parseKingdom, isRecruitingBuilding, type ActionEntropy, type Action, type ArmySlots, type Kingdom, type TradeResource } from '../_shared/kingdom.ts';
+import { DOCTRINES, TRADE_RESOURCES, applyAction, battleSpeed, settleBattle, refreshTribute, ARMY_SLOTS, BUILDING_DEFINITIONS, parseKingdom, isArmyFocusChange, isRecruitingBuilding, type ActionEntropy, type Action, type ArmySlots, type Kingdom, type TradeResource } from '../_shared/kingdom.ts';
 
 export interface KingdomSnapshot {
     state: Kingdom;
@@ -8,6 +8,34 @@ export interface KingdomSnapshot {
 export interface CommandContext extends KingdomSnapshot {
     battle_clock: string | null;
     server_now: string
+}
+
+function parseArmyCommand(input: Record<string, unknown>): Extract<Action, { type: 'army' }> {
+    if ('focus' in input) {
+        if ('slots' in input || !isArmyFocusChange(input.focus)) {
+            throw new Error('Invalid recruitment focus.');
+        }
+
+        const { slot, copyId, setting } = input.focus;
+        return {
+            type: 'army',
+            focus: {
+                slot,
+                copyId,
+                setting
+            }
+        };
+    }
+
+    if (!Array.isArray(input.slots) || input.slots.length !== ARMY_SLOTS
+        || !input.slots.every(id => id === null || typeof id === 'string')) {
+        throw new Error('Invalid army slots.');
+    }
+
+    return {
+        type: 'army',
+        slots: [...input.slots] as ArmySlots
+    };
 }
 
 export function parseKingdomCommand(value: unknown): Exclude<Action, { type: 'answer' }> {
@@ -81,16 +109,7 @@ export function parseKingdomCommand(value: unknown): Exclude<Action, { type: 'an
                 type: 'recruit',
                 id: input.id
             };
-        case 'army':
-            if (!Array.isArray(input.slots) || input.slots.length !== ARMY_SLOTS
-        || !input.slots.every(id => id === null || typeof id === 'string')) {
-                throw new Error('Invalid army slots.');
-            }
-
-            return {
-                type: 'army',
-                slots: [...input.slots] as ArmySlots
-            };
+        case 'army': return parseArmyCommand(input);
         case 'building':
             if (!BUILDING_DEFINITIONS.some(b => b.id === input.id && b.mode === 'purchase')) {
                 throw new Error('Unknown or non-purchasable building.');

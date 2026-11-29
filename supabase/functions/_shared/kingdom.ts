@@ -13,6 +13,9 @@ import { siegePracticeAvailable } from './campaignPractice.ts';
 import { createLearningReward, KNOWLEDGE_RESOURCES, type KnowledgeResourceName, type LearningReward } from './resources.ts';
 import { collectProduction, storeMetalBeforeUpgrade, utcDay } from './production.ts';
 import { trade, type TradeResource } from './trade.ts';
+import { focusRecruitment, isArmyFocusChange, MAX_FOCUS_INTERVAL_FACTOR, validArmyFocus, type ArmyFocus, type ArmyFocusChange } from './recruitmentFocus.ts';
+export { isArmyFocusChange, isRecruitmentFocus } from './recruitmentFocus.ts';
+export type { RecruitmentFocus } from './recruitmentFocus.ts';
 export * from './production.ts';
 export * from './trade.ts';
 
@@ -483,9 +486,11 @@ interface KingdomRoster {
   recruitCount: Record<RecruitingBuilding, number>;
   lastResult: RecruitmentResult | null;
   armySlots: ArmySlots;
+  armyFocus?: ArmyFocus;
   battle: Battle | null;
 }
 export type Kingdom = KingdomEconomy & KingdomSettlement & KingdomRoster;
+type ArmyAction = { type: 'army' } & ({ slots: ArmySlots } | { focus: ArmyFocusChange });
 export type Action =
   // Only demo code may submit answer rewards; live rewards are a SQL transaction.
   | {
@@ -532,10 +537,7 @@ export type Action =
       type: 'building';
       id: BuildingId
   }
-  | {
-      type: 'army';
-      slots: ArmySlots
-  }
+  | ArmyAction
   | {
       type: 'start';
       stage: number
@@ -820,23 +822,27 @@ function battleConfiguration(s: Kingdom, stage: number, rulesVersion: RulesVersi
             }
         } : {}),
         ...(rulesVersion >= 4 ? { towers: structuredClone(s.towers) } : {}),
-        slots: (rulesVersion >= 9 ? s.armySlots : s.armySlots.slice(0, 4)).map(id => {
-            if (!id) {
-                return null;
-            }
-
-            const owned = s.units[id];
-            const unit = unitStats(owned.unitId, 1, rulesVersion, modifiers, {
-                ...initialUnitProgress(),
-                level: recruitLevel(owned)
-            });
-            const boosted = rulesVersion >= 4 ? applyTowerModifiers(unit, s.towers) : unit;
-            const equipped = rulesVersion >= 12 ? applyEquipment(boosted, s.forge.equipped) : boosted;
-            return rulesVersion >= 13 ? applyDoctrine(equipped, s.doctrine) : equipped;
-        }),
+        slots: battleArmy(s, rulesVersion, modifiers),
         modifiers,
         enemy: campaignEnemy(stage, rulesVersion)
     };
+}
+
+function battleArmy(s: Kingdom, rulesVersion: RulesVersion, modifiers: PassiveBattleModifiers) {
+    const slots = rulesVersion >= 9 ? s.armySlots : s.armySlots.slice(0, 4);
+    const units = slots.map(id => id ? ownedBattleStats(s, id, rulesVersion, modifiers) : null);
+    return rulesVersion >= 16 ? focusRecruitment(units, s.armyFocus) : units;
+}
+
+function ownedBattleStats(s: Kingdom, id: string, rulesVersion: RulesVersion, modifiers: PassiveBattleModifiers) {
+    const owned = s.units[id];
+    const unit = unitStats(owned.unitId, 1, rulesVersion, modifiers, {
+        ...initialUnitProgress(),
+        level: recruitLevel(owned)
+    });
+    const boosted = rulesVersion >= 4 ? applyTowerModifiers(unit, s.towers) : unit;
+    const equipped = rulesVersion >= 12 ? applyEquipment(boosted, s.forge.equipped) : boosted;
+    return rulesVersion >= 13 ? applyDoctrine(equipped, s.doctrine) : equipped;
 }
 
 // Preview uses exactly the same configuration as Start, including the opponent.
@@ -1058,6 +1064,27 @@ export function applyAction(state: Kingdom, action: Action, entropy?: ActionEntr
     return applyExistingAction(state, action, entropy);
 }
 
+function changeArmy(s: Kingdom, action: ArmyAction) {
+    requireRule(!active(s), 'Finish or retreat from the battle before changing your army.');
+    if ('focus' in action) {
+        const change = action.focus;
+        requireRule(isArmyFocusChange(change) && s.armySlots[change.slot] === change.copyId, 'Choose an occupied army slot.');
+        s.armyFocus ??= {};
+        s.armyFocus[change.slot] = change.setting;
+        return;
+    }
+
+    validateArmy(s, action.slots);
+    s.armySlots = [...action.slots];
+    if (s.armyFocus) {
+        s.armySlots.forEach((id, slot) => {
+            if (id === null) {
+                delete s.armyFocus![slot];
+            }
+        });
+    }
+}
+
 function upgradeBuilding(state: Kingdom, id: BuildingId, now: string) {
     const { cost, blocker } = upgradeStatus(state, {
         type: 'building',
@@ -1238,9 +1265,7 @@ function applyExistingAction(state: Kingdom, action: Exclude<Action, { type: 'co
         }
 
         case 'army': {
-            requireRule(!active(s), 'Finish or retreat from the battle before changing your army.');
-            validateArmy(s, action.slots);
-            s.armySlots = [...action.slots];
+            changeArmy(s, action);
             break;
         }
 
@@ -1345,7 +1370,7 @@ function validateKingdomFields(s: Kingdom, integer: IntegerCheck, validTowers: (
     && BUILDING_DEFINITIONS.every(b => integer(s.buildings[b.id],0,isRecruitingBuilding(b.id) ? RECRUITMENT.buildingCap : b.cap)
       && (s.buildings[b.id] === 0 || s.castle >= b.unlock)
       && (!isRecruitingBuilding(b.id) || integer(s.recruitCount[b.id],0) && (s.buildings[b.id] === 0 ? s.recruitCount[b.id] === 0 : s.buildings[b.id] === recruitmentLevel(s.recruitCount[b.id]))))
-    && validForge(s.forge, s.buildings.forge)
+    && validForge(s.forge, s.buildings.forge) && validArmyFocus(s.armyFocus)
     && Array.isArray(s.rewarded) && s.rewarded.every(id => typeof id === 'string'), unreadable);
     requireRule(!!s.units && typeof s.units === 'object' && !Array.isArray(s.units)
     && Object.entries(s.units).every(([id,r]) => /^[a-zA-Z0-9-]{1,110}$/.test(id) && !!r
@@ -1380,15 +1405,17 @@ function battleValidators(c: BattleConfiguration, integer: IntegerCheck, finite:
     && validSplash(u)
     && finite(u.healPerSecond!, 0, c.rulesVersion >= 10 ? Number.MAX_SAFE_INTEGER : c.rulesVersion >= 7 ? 2000 : c.rulesVersion >= 4 ? 7.14 : 7) && finite(u.healBudget!, 0, c.rulesVersion >= 10 ? Number.MAX_SAFE_INTEGER : c.rulesVersion >= 7 ? 13000 : c.rulesVersion >= 4 ? 48.96 : 48);
     const validEquipment = (u: {equipment?: EquipmentVisual}) => u.equipment === undefined || !!u.equipment && Object.keys(u.equipment).sort().join(',') === 'armor,weapon' && integer(u.equipment.weapon,0,5) && integer(u.equipment.armor,0,5);
-    const validUnit = (u: EffectiveUnit) => !!u && UNITS.some(spec => spec.id === u.id)
+    const maxInterval = c.rulesVersion >= 14 ? balance.battle.maxSpawnInterval : 30;
+    const validUnit = (u: EffectiveUnit, limit = maxInterval) => !!u && UNITS.some(spec => spec.id === u.id)
     && finite(u.hp, 1) && finite(u.damage, unitDefinition(u.id).ability.family === 'heal' ? 0 : 0.01) && finite(u.range, 1, 100) && finite(u.speed, 0.01, 100)
-    && validEquipment(u) && finite(u.spawnInterval, 0.25, c.rulesVersion >= 14 ? balance.battle.maxSpawnInterval : 30) && finite(u.castleMultiplier, 1, 100)
+    && validEquipment(u) && finite(u.spawnInterval, 0.25, limit) && finite(u.castleMultiplier, 1, 100)
     && (c.rulesVersion < 3 ? u.id !== 'medic' : validEffects(u)) && (c.rulesVersion < 5 ? unitDefinition(u.id).starter : validAbility(u, u.id));
     return {
         validAbility,
         validEffects,
         validEquipment,
-        validUnit
+        validPlayer: (u: EffectiveUnit) => validUnit(u, maxInterval * (c.rulesVersion >= 16 ? MAX_FOCUS_INTERVAL_FACTOR : 1)),
+        validEnemy: (u: EffectiveUnit) => validUnit(u)
     };
 }
 
@@ -1423,14 +1450,14 @@ function validateBattleSave(s: Kingdom, integer: IntegerCheck, finite: FiniteChe
 
     const c = b.config;
     const rules = c && BATTLE_RULES[c.rulesVersion];
-    const { validAbility, validEffects, validEquipment, validUnit } = battleValidators(c, integer, finite);
+    const { validAbility, validEffects, validEquipment, validPlayer, validEnemy } = battleValidators(c, integer, finite);
     requireRule(!!rules && validCastleDefense(b) && (b.id === undefined || typeof b.id === 'string' && b.id.length > 0 && b.id.length <= 128)
     && (c.rulesVersion < 5 || integer(b.seed!, 0, 4294967295)) && (c.rulesVersion < 4 || validTowers(c.towers)) && c.maxSeconds === rules.maxSeconds && c.stepSeconds === rules.stepSeconds && c.fieldLimit === rules.fieldLimit
-    && Array.isArray(c.slots) && c.slots.length === (c.rulesVersion >= 9 ? ARMY_SLOTS : 4) && c.slots.every(u => u === null || validUnit(u))
+    && Array.isArray(c.slots) && c.slots.length === (c.rulesVersion >= 9 ? ARMY_SLOTS : 4) && c.slots.every(u => u === null || validPlayer(u))
     && c.slots.some(u => u !== null) && (c.rulesVersion >= 13 || new Set(c.slots.filter(u => u !== null).map(u => u.id)).size === c.slots.filter(u => u !== null).length)
     && !!c.modifiers && finite(c.modifiers.hpMultiplier, 0.01, 100) && finite(c.modifiers.damageMultiplier, 0.01, 100)
     && !!c.enemy && Array.isArray(c.enemy.units) && c.enemy.units.length > 0 && c.enemy.units.length <= 4
-    && c.enemy.units.every(validUnit) && finite(c.enemy.spawnInterval, 0.25, 30 * spawnTimeMultiplier(c.rulesVersion, 'enemy')) && finite(c.enemy.firstSpawn, 0, 30), error);
+    && c.enemy.units.every(validEnemy) && finite(c.enemy.spawnInterval, 0.25, 30 * spawnTimeMultiplier(c.rulesVersion, 'enemy')) && finite(c.enemy.firstSpawn, 0, 30), error);
     validateBattleReward(b, integer, error);
 
     requireRule(finite(b.elapsed, 0, c.maxSeconds) && Number.isInteger(b.elapsed / c.stepSeconds)
@@ -1492,13 +1519,7 @@ export function reconcileUnits(state: Kingdom): Kingdom {
     return state;
 }
 
-export const effectiveOwnedUnit = (s: Kingdom, id: string) => {
-    const r = s.units[id];
-    return applyDoctrine(applyEquipment(applyTowerModifiers(unitStats(r.unitId,1,CURRENT_RULES,NO_BATTLE_MODIFIERS, {
-        ...initialUnitProgress(),
-        level:recruitLevel(r)
-    }),s.towers),s.forge.equipped),s.doctrine);
-};
+export const effectiveOwnedUnit = (s: Kingdom, id: string) => ownedBattleStats(s, id, CURRENT_RULES, NO_BATTLE_MODIFIERS);
 
 // Each chapter advances the same class formations by one roster tier.
 const CLASS_FORMATIONS: readonly (readonly import('./units.ts').UnitClass[])[] = balance.campaign.formations as readonly (readonly import('./units.ts').UnitClass[])[];

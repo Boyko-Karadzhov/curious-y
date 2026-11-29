@@ -1,31 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import { Action, battleSpeed, battleSeconds, ArmySlots, Battle, Kingdom, unitDefinition, recruitLevel, eligibleUnit, effectiveOwnedUnit, effectDescription, unitAbilityDescription, unitDamagePerSecond } from '../../lib/kingdom/game';
+import { Action, battleSpeed, battleSeconds, ArmySlots, Battle, Kingdom, unitDefinition, recruitLevel, eligibleUnit, effectiveOwnedUnit, effectDescription, unitAbilityDescription, unitDamagePerSecond, isRecruitmentFocus, type RecruitmentFocus } from '../../lib/kingdom/game';
 
 import { UnitPortrait, portraitEquipment } from './UnitPortrait';
 
-export function ArmyPreparation({ state, preparation, active, blocked, perform }: {
+type PreparationProps = {
   state: Kingdom;
   preparation: Battle;
   active: boolean;
   blocked: boolean;
   perform: (action: Action) => Promise<boolean>;
-}) {
+};
+
+function useArmySelection() {
     const [slot, setSlot] = useState<number | null>(null);
     const [candidate, setCandidate] = useState<string | null>(null);
     const details = useRef<HTMLDivElement>(null);
     const squares = useRef<(HTMLButtonElement | null)[]>([]);
-    const assignmentPending = useRef(false);
-    const owned = Object.entries(state.units).map(([id,r]) => ({
-        ...unitDefinition(r.unitId),
-        id,
-        unitId:r.unitId
-    }));
-    const available = owned.filter(u => eligibleUnit(state, u.id) && !state.armySlots.includes(u.id));
-    const empty = state.armySlots.indexOf(null);
-    const suggest = empty !== -1 && available.length > 0;
-    const unit = owned.find(u => u.id === candidate);
-    const stats = unit ? (active ? preparation.config.slots.find(u => u?.id === unit.unitId) : effectiveOwnedUnit(state, unit.id)) : null;
     useEffect(() => {
         if (slot === null) {
             return;
@@ -45,6 +36,51 @@ export function ArmyPreparation({ state, preparation, active, blocked, perform }
         setSlot(null);
     };
 
+    return {
+        slot,
+        setSlot,
+        candidate,
+        setCandidate,
+        details,
+        squares,
+        close
+    };
+}
+
+function SlotFocus({ index, setting, disabled, onChange }: {
+    index: number;
+    setting: RecruitmentFocus;
+    disabled: boolean;
+    onChange: (setting: RecruitmentFocus) => void;
+}) {
+    return <select aria-label={`Army slot ${index + 1} recruitment focus`} value={setting} disabled={disabled}
+        onChange={event => {
+            const value = event.currentTarget.value;
+            if (isRecruitmentFocus(value)) {
+                onChange(value);
+            }
+        }}
+        className="mt-1 min-h-11 w-full rounded-lg border border-slate-600 bg-slate-900 px-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-60">
+        <option value="reserve">Reserve</option>
+        <option value="standard">Standard</option>
+        <option value="priority">Priority</option>
+    </select>;
+}
+
+export function ArmyPreparation({ state, preparation, active, blocked, perform }: PreparationProps) {
+    const { slot, setSlot, candidate, setCandidate, details, squares, close } = useArmySelection();
+    const assignmentPending = useRef(false);
+    const owned = Object.entries(state.units).map(([id,r]) => ({
+        ...unitDefinition(r.unitId),
+        id,
+        unitId:r.unitId
+    }));
+    const available = owned.filter(u => eligibleUnit(state, u.id) && !state.armySlots.includes(u.id));
+    const empty = state.armySlots.indexOf(null);
+    const suggest = empty !== -1 && available.length > 0;
+    const unit = owned.find(u => u.id === candidate);
+    const stats = unit && slot !== null && (state.armySlots[slot] === unit.id
+        ? preparation.config.slots[slot] : !active && effectiveOwnedUnit(state, unit.id));
     const assign = async (id: string | null) => {
         if (slot === null || active || blocked || assignmentPending.current) {
             return;
@@ -76,19 +112,38 @@ export function ArmyPreparation({ state, preparation, active, blocked, perform }
 
     return <>
         {suggest && <p role="status" className="mt-3 rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-200">{available.map(u => u.name).join(', ')} available. {active ? 'After this battle, click' : 'Click'} empty square {empty + 1} to assign a unit.</p>}
+        {preparation.config.slots.some(Boolean) && <p className="mt-3 text-sm text-slate-300">Priority gets a larger share of recruits and Reserve gets a smaller share. The army’s combined recruitment rate stays the same.</p>}
         <div className="mt-4 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-5">
-            {state.armySlots.map((id, index) => <button key={index} id={`army-square-${index}`} ref={node => {
-                squares.current[index] = node;
-            }} type="button"
-            aria-label={`Army slot ${index + 1}: ${owned.find(u => u.id === id)?.name ?? 'Empty'}`} aria-expanded={slot === index} aria-controls="army-slot-details"
-            onClick={() => {
-                setCandidate(id); setSlot(index);
-            }}
-            className={`flex aspect-square min-w-0 flex-col items-center justify-center rounded-2xl border-2 p-2 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 ${slot === index ? 'border-sky-300 bg-slate-700' : suggest && index === empty ? 'border-amber-300 bg-amber-300/10 hover:bg-amber-300/20' : 'border-slate-700 bg-slate-800 hover:bg-slate-700'}`}>
-                {id ? <UnitPortrait id={state.units[id].unitId} equipment={active ? preparation.config.slots[index]?.equipment : portraitEquipment(state, state.units[id].unitId)} /> : <Plus aria-hidden="true" className="my-5 h-10 w-10 text-slate-400" />}
-                <span>{owned.find(u => u.id === id)?.name ?? 'Empty'}</span>
-                {id && <span className="text-xs text-slate-300">Level {recruitLevel(state.units[id])}</span>}
-            </button>)}
+            {state.armySlots.map((id, index) => {
+                const unit = id ? state.units[id] : null;
+                const stats = preparation.config.slots[index];
+                return <div key={index} className="min-w-0">
+                    <button id={`army-square-${index}`} ref={node => {
+                        squares.current[index] = node;
+                    }} type="button"
+                    aria-label={`Army slot ${index + 1}: ${owned.find(u => u.id === id)?.name ?? 'Empty'}`} aria-expanded={slot === index} aria-controls="army-slot-details"
+                    aria-describedby={stats ? `army-slot-timing-${index}` : undefined}
+                    onClick={() => {
+                        setCandidate(id);
+                        setSlot(index);
+                    }}
+                    className={`flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-2xl border-2 p-2 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 ${slot === index ? 'border-sky-300 bg-slate-700' : suggest && index === empty ? 'border-amber-300 bg-amber-300/10 hover:bg-amber-300/20' : 'border-slate-700 bg-slate-800 hover:bg-slate-700'}`}>
+                        {unit ? <UnitPortrait id={unit.unitId} equipment={active ? stats?.equipment : portraitEquipment(state, unit.unitId)} /> : <Plus aria-hidden="true" className="my-5 h-10 w-10 text-slate-400" />}
+                        <span>{owned.find(u => u.id === id)?.name ?? 'Empty'}</span>
+                        {unit && <span className="text-xs text-slate-300">Level {recruitLevel(unit)}</span>}
+                    </button>
+                    {stats && <p id={`army-slot-timing-${index}`} className="mt-1 text-center text-xs text-slate-200">Every {battleSeconds(preparation, stats.spawnInterval)}s</p>}
+                    {id && <SlotFocus index={index} setting={state.armyFocus?.[index] ?? 'standard'} disabled={active || blocked}
+                        onChange={setting => void perform({
+                            type: 'army',
+                            focus: {
+                                slot: index,
+                                copyId: id,
+                                setting
+                            }
+                        })} />}
+                </div>;
+            })}
         </div>
         {slot !== null && <div id="army-slot-details" ref={details} tabIndex={-1} role="region" aria-label={`Army slot ${slot + 1} details`} onKeyDown={event => {
             if (event.key === 'Escape') {

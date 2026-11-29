@@ -3,7 +3,7 @@ import { act as flush, fireEvent, render, screen, waitFor, within } from '@testi
 import { describe, expect, it, vi } from 'vitest';
 import { BattlePanel } from '../components/kingdom/BattlePanel';
 import { KingdomPanel } from '../components/kingdom/KingdomPanel';
-import { applyAction, newKingdom, settleBattle, type Kingdom } from '../lib/kingdom/game';
+import { applyAction, battleSeconds, createBattle, newKingdom, settleBattle, type Action, type Kingdom } from '../lib/kingdom/game';
 import { ResourceBar } from '../components/game/ResourceBar';
 import { unclaimLegacyVictory } from './fixtures/legacyBattle';
 import { battleImprovement } from '../lib/kingdom/battleDebrief';
@@ -17,7 +17,37 @@ const ready = () => seedRoster({
     }
 });
 
+function expectRecruitmentPreview(state: Kingdom, slot: number, name: string, setting: string) {
+    const preview = createBattle(state);
+    expect(screen.getByRole('combobox', { name: `Army slot ${slot} recruitment focus` })).toHaveValue(setting);
+    expect(screen.getByRole('button', { name: `Army slot ${slot}: ${name}` })).toHaveAccessibleDescription(`Every ${battleSeconds(preview, preview.nextSpawn[slot - 1]!)}s`);
+}
+
 describe('Battle controls', () => {
+    it('updates both slot previews from recruitment focus and locks every setting during battle', async () => {
+        const state = ready();
+        state.armySlots[1] = 'slinger';
+        const command = vi.fn(async (_action: Action) => true);
+        const props = {
+            act: command,
+            unavailable: false,
+            onLearn: vi.fn()
+        };
+        const view = render(<BattlePanel {...props} state={state} />);
+        await flush(async () => {
+            fireEvent.change(screen.getByRole('combobox', { name: 'Army slot 1 recruitment focus' }), { target: { value: 'priority' } });
+        });
+        const focused = applyAction(state, command.mock.calls[0][0]);
+        view.rerender(<BattlePanel {...props} state={focused} />);
+        expectRecruitmentPreview(focused, 1, 'Militia', 'priority');
+        expectRecruitmentPreview(focused, 2, 'Slinger', 'standard');
+        view.rerender(<BattlePanel {...props} state={{
+            ...focused,
+            battle: createBattle(focused)
+        }} />);
+        expect(screen.getAllByRole('combobox').every(select => (select as HTMLSelectElement).disabled)).toBe(true);
+    });
+
     it('reports fired volleys in the result and shows enemy defense in Chapter 2 scouting', () => {
         const state = ready();
         state.cleared = 10;
