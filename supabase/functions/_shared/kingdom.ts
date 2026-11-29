@@ -14,7 +14,7 @@ import { createLearningReward, KNOWLEDGE_RESOURCES, type KnowledgeResourceName, 
 import { collectProduction, storeMetalBeforeUpgrade, utcDay } from './production.ts';
 import { trade, type TradeResource } from './trade.ts';
 import { focusRecruitment, isArmyFocusChange, MAX_FOCUS_INTERVAL_FACTOR, validArmyFocus, type ArmyFocus, type ArmyFocusChange } from './recruitmentFocus.ts';
-export { isArmyFocusChange, isRecruitmentFocus } from './recruitmentFocus.ts';
+export { isArmyFocusChange } from './recruitmentFocus.ts';
 export type { RecruitmentFocus } from './recruitmentFocus.ts';
 export * from './production.ts';
 export * from './trade.ts';

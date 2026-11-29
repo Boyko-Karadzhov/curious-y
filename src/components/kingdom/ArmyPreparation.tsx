@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, X } from 'lucide-react';
-import { Action, battleSpeed, battleSeconds, ArmySlots, Battle, Kingdom, unitDefinition, recruitLevel, eligibleUnit, effectiveOwnedUnit, effectDescription, unitAbilityDescription, unitDamagePerSecond, isRecruitmentFocus, type RecruitmentFocus } from '../../lib/kingdom/game';
+import { ChevronDown, ChevronUp, Minus, Plus, X } from 'lucide-react';
+import { Action, battleSpeed, battleSeconds, ArmySlots, Battle, Kingdom, unitDefinition, recruitLevel, eligibleUnit, effectiveOwnedUnit, effectDescription, unitAbilityDescription, unitDamagePerSecond, type RecruitmentFocus } from '../../lib/kingdom/game';
 
 import { UnitPortrait, portraitEquipment } from './UnitPortrait';
 
@@ -47,24 +47,49 @@ function useArmySelection() {
     };
 }
 
+const FOCUS_OPTIONS = [{
+    value: 'reserve',
+    label: 'Reserve',
+    Icon: ChevronDown,
+    description: 'Give this slot a smaller share of the army’s recruits.'
+}, {
+    value: 'standard',
+    label: 'Standard',
+    Icon: Minus,
+    description: 'Use this slot’s usual share as a starting point. Other slots can still shift its timing.'
+}, {
+    value: 'priority',
+    label: 'Priority',
+    Icon: ChevronUp,
+    description: 'Give this slot a larger share of the army’s recruits.'
+}] as const;
+
 function SlotFocus({ index, setting, disabled, onChange }: {
     index: number;
     setting: RecruitmentFocus;
     disabled: boolean;
     onChange: (setting: RecruitmentFocus) => void;
 }) {
-    return <select aria-label={`Army slot ${index + 1} recruitment focus`} value={setting} disabled={disabled}
-        onChange={event => {
-            const value = event.currentTarget.value;
-            if (isRecruitmentFocus(value)) {
-                onChange(value);
-            }
-        }}
-        className="mt-1 min-h-11 w-full rounded-lg border border-slate-600 bg-slate-900 px-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-60">
-        <option value="reserve">Reserve</option>
-        <option value="standard">Standard</option>
-        <option value="priority">Priority</option>
-    </select>;
+    return <div role="group" aria-label={`Army slot ${index + 1} recruitment focus`} className="relative mt-1 grid grid-cols-3 gap-0.5 rounded-lg bg-slate-950/60 p-0.5">
+        {FOCUS_OPTIONS.map(({ value, label, Icon, description }) => {
+            const tip = `army-slot-${index}-focus-${value}`;
+            return <div key={value} className="group/focus">
+                <button type="button" aria-label={label} aria-describedby={tip} aria-pressed={setting === value} aria-disabled={disabled}
+                    onClick={() => {
+                        if (!disabled && setting !== value) {
+                            onChange(value);
+                        }
+                    }}
+                    className="peer grid min-h-11 w-full place-items-center rounded-md border border-transparent text-slate-300 outline-none hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-300 aria-disabled:cursor-default aria-pressed:border-amber-400/70 aria-pressed:bg-amber-400/20 aria-pressed:text-amber-200">
+                    <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
+                </button>
+                <span role="tooltip" className="invisible absolute bottom-full left-1/2 z-20 w-36 -translate-x-1/2 rounded-lg border border-slate-600 bg-slate-950 p-2 text-center text-xs text-slate-200 shadow-lg group-hover/focus:visible group-hover/focus:z-30 peer-focus-visible:visible">
+                    <strong className="block text-white">{label}</strong>
+                    <span id={tip}>{description}</span>
+                </span>
+            </div>;
+        })}
+    </div>;
 }
 
 export function ArmyPreparation({ state, preparation, active, blocked, perform }: PreparationProps) {

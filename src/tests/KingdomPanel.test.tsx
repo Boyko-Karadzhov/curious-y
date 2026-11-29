@@ -17,10 +17,21 @@ const ready = () => seedRoster({
     }
 });
 
+function focusChoice(slot: number, name: string) {
+    return within(screen.getByRole('group', { name: `Army slot ${slot} recruitment focus` })).getByRole('button', { name });
+}
+
 function expectRecruitmentPreview(state: Kingdom, slot: number, name: string, setting: string) {
     const preview = createBattle(state);
-    expect(screen.getByRole('combobox', { name: `Army slot ${slot} recruitment focus` })).toHaveValue(setting);
+    expect(focusChoice(slot, setting)).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: `Army slot ${slot}: ${name}` })).toHaveAccessibleDescription(`Every ${battleSeconds(preview, preview.nextSpawn[slot - 1]!)}s`);
+}
+
+function expectLockedFocus(command: (action: Action) => Promise<boolean>) {
+    const reserve = focusChoice(1, 'Reserve');
+    expect(reserve).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(reserve);
+    expect(command).toHaveBeenCalledTimes(1);
 }
 
 describe('Battle controls', () => {
@@ -35,17 +46,26 @@ describe('Battle controls', () => {
         };
         const view = render(<BattlePanel {...props} state={state} />);
         await flush(async () => {
-            fireEvent.change(screen.getByRole('combobox', { name: 'Army slot 1 recruitment focus' }), { target: { value: 'priority' } });
+            fireEvent.click(focusChoice(1, 'Priority'));
         });
         const focused = applyAction(state, command.mock.calls[0][0]);
         view.rerender(<BattlePanel {...props} state={focused} />);
-        expectRecruitmentPreview(focused, 1, 'Militia', 'priority');
-        expectRecruitmentPreview(focused, 2, 'Slinger', 'standard');
+        expectRecruitmentPreview(focused, 1, 'Militia', 'Priority');
+        expectRecruitmentPreview(focused, 2, 'Slinger', 'Standard');
         view.rerender(<BattlePanel {...props} state={{
             ...focused,
             battle: createBattle(focused)
         }} />);
-        expect(screen.getAllByRole('combobox').every(select => (select as HTMLSelectElement).disabled)).toBe(true);
+        expectLockedFocus(command);
+    });
+
+    it.each([
+        ['Reserve', 'Give this slot a smaller share of the army’s recruits.'],
+        ['Standard', 'Use this slot’s usual share as a starting point. Other slots can still shift its timing.'],
+        ['Priority', 'Give this slot a larger share of the army’s recruits.']
+    ])('describes the %s icon', (label, description) => {
+        render(<BattlePanel state={ready()} act={vi.fn()} unavailable={false} onLearn={vi.fn()} />);
+        expect(focusChoice(1, label)).toHaveAccessibleDescription(description);
     });
 
     it('reports fired volleys in the result and shows enemy defense in Chapter 2 scouting', () => {

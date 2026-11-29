@@ -16,7 +16,7 @@ export type ArmyFocusChange = {
 
 export const MAX_FOCUS_INTERVAL_FACTOR = WEIGHTS.priority / WEIGHTS.reserve;
 
-export function isRecruitmentFocus(value: unknown): value is RecruitmentFocus {
+function isRecruitmentFocus(value: unknown): value is RecruitmentFocus {
     return value === 'reserve' || value === 'standard' || value === 'priority';
 }
 
