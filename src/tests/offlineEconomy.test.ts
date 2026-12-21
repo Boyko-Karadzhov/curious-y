@@ -36,18 +36,18 @@ describe('offline economy', () => {
 
     it('replaces missed Farm days and caps Smelter storage at 24 hours', () => {
         let state = buildProduction();
-        expect(state.food).toBe(24);
+        expect(state.food).toBe(28);
         expect(availableProduction(state, '2026-09-20T23:59:00Z').food).toBe(0);
-        expect(availableProduction(state, '2026-09-21T00:00:00Z').food).toBe(8);
-        expect(availableProduction(state, '2026-09-23T12:00:00Z').food).toBe(8);
-        expect(availableProduction(state, '2026-09-23T12:00:00Z').metal).toBe(1440);
+        expect(availableProduction(state, '2026-09-21T00:00:00Z').food).toBe(12);
+        expect(availableProduction(state, '2026-09-23T12:00:00Z').food).toBe(12);
+        expect(availableProduction(state, '2026-09-23T12:00:00Z').metal).toBe(24);
         state = applyAction(state, { type: 'collect-production' }, at('2026-09-23T12:00:00Z'));
-        expect([state.gold, state.food, state.metal]).toEqual([100, 32, 1464]);
-        expect(availableProduction(state, '2026-09-23T12:01:00Z').metal).toBe(1);
-        expect(availableProduction(state, '2026-09-23T12:01:00Z').food).toBe(0);
-        state = applyAction(state, { type: 'collect-production' }, at('2026-09-23T12:01:00Z'));
-        expect([state.gold, state.tribute.paid, state.metal]).toEqual([100, 100, 1465]);
-        expect(availableProduction(state, '2026-09-23T12:01:00Z').gold).toBe(0);
+        expect([state.gold, state.food, state.metal]).toEqual([100, 40, 48]);
+        expect(availableProduction(state, '2026-09-23T13:00:00Z').metal).toBe(1);
+        expect(availableProduction(state, '2026-09-23T13:00:00Z').food).toBe(0);
+        state = applyAction(state, { type: 'collect-production' }, at('2026-09-23T13:00:00Z'));
+        expect([state.gold, state.tribute.paid, state.metal]).toEqual([100, 100, 49]);
+        expect(availableProduction(state, '2026-09-23T13:00:00Z').gold).toBe(0);
     });
 
     it('keeps supply trades separate from knowledge exchanges', () => {

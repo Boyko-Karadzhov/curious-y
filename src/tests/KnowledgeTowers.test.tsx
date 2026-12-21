@@ -15,7 +15,7 @@ describe('Knowledge Towers view', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Army slot 1: Militia' }));
         expect(screen.getByText('65 HP')).toBeInTheDocument();
         expect(screen.getByText(/Battle snapshot: 4% armor/)).toBeInTheDocument();
-        expect(screen.queryByText('66.625 HP')).not.toBeInTheDocument();
+        expect(screen.queryByText('84.5 HP')).not.toBeInTheDocument();
     });
     it('shows eight distinct labeled shapes, effects, exact progress and topic learning links', () => {
         const state = newKingdom(), onLearnTopic = vi.fn(); state.towers.points.force = 3.25 * TOWER_SCALE;
@@ -35,11 +35,11 @@ describe('Knowledge Towers view', () => {
         expect(force.getByText('Level 2 / 5')).toBeInTheDocument(); expect(force.getByText('3.25 points · Next: 6')).toBeInTheDocument();
         expect(force.getByText('Current bonus')).toBeInTheDocument();
         expect(force.getByText('At level 3 · total bonus')).toBeInTheDocument();
-        expect(force.getByText('Melee, swarm & siege: +1.5% damage; +0.9 percentage points armor')).toBeInTheDocument();
+        expect(force.getByText('Melee, swarm & siege: +18% damage; +6 percentage points armor')).toBeInTheDocument();
         expect(force.getByText('Earn 2.75 more points in Physics to upgrade.')).toBeInTheDocument();
         const life = within(screen.getByRole('article', { name: 'Life Tower' }));
         expect(life.getByText('Unlock at level 1')).toBeInTheDocument();
-        expect(life.getByText('All: +0.5% HP; healers: +0.4% healing and budget')).toBeInTheDocument();
+        expect(life.getByText('All: +6% HP; healers: +8% healing and budget')).toBeInTheDocument();
         expect(life.queryByText(/\+0%/)).not.toBeInTheDocument();
     });
     it('compact view keeps all topics available, routes pending Collect through the existing flow and blocks in-flight learning', () => {

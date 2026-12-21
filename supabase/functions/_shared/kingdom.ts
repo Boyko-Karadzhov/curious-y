@@ -726,7 +726,7 @@ export function effectDescription(id: BuildingId, level: number, keepLevel = 1):
         case 'barracks': return 'Recruit three independent copies from all five classes. Every ten recruitments improves tier odds.';
         case 'watchtower': return `${castleVolleyDamage(keepLevel, level)} damage to the closest enemy`;
         case 'farm': return `${level * balance.economy.dailyProduction.foodPerFarmLevel} Food ready each UTC day`;
-        case 'smelter': return `${level} Metal per minute · stores 24 hours`;
+        case 'smelter': return `${level * balance.economy.dailyProduction.metalPerHourPerLevel} Metal per hour · stores ${balance.economy.dailyProduction.metalStorageHours} hours`;
         case 'market': return `Trade Gold, Food and Metal, or exchange knowledge at ${balance.economy.trade.knowledgeRate}:1. Gold purchase price: ${balance.economy.trade.goldBuyBase - level}.`;
         case 'forge': return `Forge weapons, armor and artifacts. Level up every ${FORGE.actionsPerLevel} forges for better tier odds.`;
     }

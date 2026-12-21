@@ -23,6 +23,14 @@ function relevantResources(app: ReturnType<typeof useAppController>) {
         || app.learning.reward?.lines.some(line => line.key === resource.key)).map(resource => resource.key);
 }
 
+function learningIndicator(app: ReturnType<typeof useAppController>) {
+    if (app.learning.isLoadingQuestion) {
+        return 'preparing' as const;
+    }
+
+    return app.learning.currentQuestion && !app.learning.isAnswered ? 'ready' as const : undefined;
+}
+
 export const AppContent: React.FC = () => {
     const app = useAppController();
 
@@ -34,29 +42,35 @@ export const AppContent: React.FC = () => {
         return <LoginModal />;
     }
 
+    const navigation = (
+        <AppViewNavigation
+            view={app.navigation.view}
+            state={app.kingdom.state}
+            unavailable={app.kingdom.unavailable}
+            castleActionAvailable={app.castleActionAvailable}
+            learning={learningIndicator(app)}
+            onViewChange={app.navigation.selectTab}
+        />
+    );
+
     return (
         <AppShell>
-            <div className="sticky top-0 z-30 bg-[#0b1b2b]">
+            <div className="sticky top-0 z-30 bg-[#081523]/95 backdrop-blur-xl shadow-lg shadow-black/20">
                 <Navbar
+                    navigation={navigation}
                     onOpenSettings={app.dialogs.openSettings}
                     onOpenHistory={app.dialogs.openHistory}
                     onOpenConcepts={app.openConcepts}
                     onGoHome={app.learning.resetHome}
                 />
-                <AppViewNavigation
-                    view={app.navigation.view}
+                <ResourceBar
                     state={app.kingdom.state}
                     unavailable={app.kingdom.unavailable}
-                    castleActionAvailable={app.castleActionAvailable}
-                    learning={app.learning.isLoadingQuestion ? 'preparing' : app.learning.currentQuestion && !app.learning.isAnswered ? 'ready' : undefined}
-                    onViewChange={app.navigation.selectTab}
-                >
-                    <ProductionPanel state={app.kingdom.state} unavailable={app.kingdom.unavailable} act={app.kingdom.act} />
-                </AppViewNavigation>
-                <ResourceBar state={app.kingdom.state} unavailable={app.kingdom.unavailable}
-                    topics={relevantResources(app)} />
+                    topics={relevantResources(app)}
+                    actions={<ProductionPanel state={app.kingdom.state} unavailable={app.kingdom.unavailable} act={app.kingdom.act} />}
+                />
             </div>
-            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+            <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
                 <AppStatusAlerts
                     kingdomError={app.kingdom.error}
                     kingdomUnavailable={app.kingdom.unavailable}

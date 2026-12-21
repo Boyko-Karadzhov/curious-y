@@ -12,7 +12,8 @@ export function LearnView({ app, goalCard }: LearnViewProps) {
     const { kingdom, learning, navigation } = app;
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+            <LearningDeck app={app} />
             <QuestRail
                 castleActionAvailable={app.castleActionAvailable}
                 onLearnTopic={app.learnForGoal}
@@ -25,7 +26,6 @@ export function LearnView({ app, goalCard }: LearnViewProps) {
                 onCastle={() => navigation.setView('castle')}
                 goalCard={goalCard}
             />
-            <LearningDeck app={app} />
         </div>
     );
 }

@@ -29,7 +29,7 @@ export function JourneyExplorer({ userId, isDemo, topic, revision, onTopic, onSt
         {error && <div role="alert" className="journey-error">{error}<button onClick={() => setReload(x => x + 1)}>Retry</button></div>}
         {loading ? <div className="journey-loading" role="status"><Loader2 className="animate-spin" /> Loading your knowledge…</div> : !knowledgeOnly ? <>
             <TopicSelectionPrompt onSelectTopic={onStart} isLoading={disabled || !!error} />
-            {isDemo && <p className="journey-evidence-note">Explorer Demo has a fixed set of sample discoveries. Sign in to generate new concepts across each topic.</p>}
+            {isDemo && <p className="px-6 pb-5 pt-2 text-xs text-slate-500">Explorer Demo has a fixed set of sample discoveries. Sign in to generate new concepts across each topic.</p>}
         </> : journey && <>
             <div className="journey-toolbar">
                 <label className="journey-search"><Search size={15} /><input aria-label="Search revealed concepts" placeholder="Find a concept across all topics" value={search} onChange={e => setSearch(e.target.value)} /></label>

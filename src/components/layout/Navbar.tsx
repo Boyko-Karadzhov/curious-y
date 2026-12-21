@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Settings as SettingsIcon,
     History,
@@ -12,266 +12,190 @@ import { useAuth } from '../../context/AuthContext';
 import { InstallAppModal } from '../common/InstallAppModal';
 
 interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
 interface NavbarProps {
-  onOpenSettings: () => void;
-  onOpenHistory: () => void;
-  onOpenConcepts?: () => void;
-  onGoHome?: () => void;
+    navigation?: React.ReactNode;
+    onOpenSettings: () => void;
+    onOpenHistory: () => void;
+    onOpenConcepts?: () => void;
+    onGoHome?: () => void;
+}
+
+const iconAction = 'flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-1.5 sm:px-2 lg:px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer';
+
+function usePwaInstall() {
+    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+    const [isStandalone, setIsStandalone] = useState(false);
+
+    useEffect(() => {
+        const standalone = window.matchMedia('(display-mode: standalone)').matches
+            || Boolean((window.navigator as unknown as { standalone?: boolean }).standalone);
+        setIsStandalone(standalone);
+        const onPrompt = (e: Event) => {
+            e.preventDefault();
+            setDeferredPrompt(e as BeforeInstallPromptEvent);
+        };
+
+        window.addEventListener('beforeinstallprompt', onPrompt);
+        return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+    }, []);
+
+    const promptInstall = async () => {
+        if (!deferredPrompt) {
+            return;
+        }
+
+        await deferredPrompt.prompt();
+        const result = await deferredPrompt.userChoice;
+        if (result.outcome === 'accepted') {
+            setDeferredPrompt(null);
+        }
+    };
+
+    return {
+        deferredPrompt,
+        isStandalone,
+        promptInstall
+    };
+}
+
+interface ProfileMenuProps {
+    fullName: string;
+    email?: string;
+    avatarUrl?: string;
+    isDemoUser: boolean;
+    showInstall: boolean;
+    onInstall: () => void;
+    onSignOut: () => Promise<void>;
+}
+
+function ProfileMenu({ fullName, email, avatarUrl, isDemoUser, showInstall, onInstall, onSignOut }: ProfileMenuProps) {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="relative">
+            <button
+                type="button"
+                aria-label="Account menu"
+                aria-expanded={open}
+                onClick={() => setOpen(current => !current)}
+                className="flex h-8 sm:h-9 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-1 sm:px-1.5 hover:border-white/20 hover:bg-white/10 transition-colors cursor-pointer"
+            >
+                {avatarUrl ? (
+                    <img src={avatarUrl} alt={fullName} className="h-6 w-6 rounded-md object-cover border border-white/20" />
+                ) : (
+                    <div className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-100 text-brand-700">
+                        <User className="h-3.5 w-3.5" />
+                    </div>
+                )}
+                <ChevronDown className="hidden sm:block h-3.5 w-3.5 text-slate-400" />
+            </button>
+            {open && (
+                <>
+                    <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-700 bg-slate-900 py-2 text-slate-100 shadow-2xl z-40">
+                        <div className="border-b border-white/10 px-4 py-2.5">
+                            <div className="truncate text-sm font-bold text-white">{fullName}</div>
+                            <div className="truncate text-xs text-slate-400">{email || 'Google User'}</div>
+                            {isDemoUser && (
+                                <span className="mt-1 inline-block rounded-md bg-amber-300/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                                    Explorer Preview
+                                </span>
+                            )}
+                        </div>
+                        <div className="p-1.5 space-y-0.5">
+                            {showInstall && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setOpen(false);
+                                        onInstall();
+                                    }}
+                                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 cursor-pointer"
+                                >
+                                    <Smartphone className="h-4 w-4 text-sky-300" />
+                                    <span>Install App</span>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    setOpen(false);
+                                    await onSignOut();
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                            >
+                                <LogOut className="h-4 w-4" />
+                                <span>Sign Out</span>
+                            </button>
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
+    );
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+    navigation,
     onOpenSettings,
     onOpenHistory,
     onOpenConcepts,
     onGoHome,
 }) => {
     const { user, signOut, isDemoUser } = useAuth();
-    const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [installModalOpen, setInstallModalOpen] = useState(false);
-    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-    const [isStandalone, setIsStandalone] = useState(false);
-
-    useEffect(() => {
-    // Check if app is running as standalone PWA
-        const checkStandalone = () => {
-            const isStandaloneMode =
-        window.matchMedia('(display-mode: standalone)').matches ||
-        Boolean((window.navigator as unknown as { standalone?: boolean }).standalone);
-            setIsStandalone(isStandaloneMode);
-        };
-
-        checkStandalone();
-
-        const handleBeforeInstallPrompt = (e: Event) => {
-            e.preventDefault();
-            setDeferredPrompt(e as BeforeInstallPromptEvent);
-        };
-
-        window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-        return () => {
-            window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-        };
-    }, []);
-
-    const handleNativeInstall = async () => {
-        if (deferredPrompt) {
-            await deferredPrompt.prompt();
-            const choiceResult = await deferredPrompt.userChoice;
-            if (choiceResult.outcome === 'accepted') {
-                setDeferredPrompt(null);
-            }
-        }
-    };
-
+    const { deferredPrompt, isStandalone, promptInstall } = usePwaInstall();
     const avatarUrl = user?.user_metadata?.avatar_url;
     const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Learner';
+    const openInstall = () => (deferredPrompt ? void promptInstall() : setInstallModalOpen(true));
 
     return (
-        <header className="app-navbar relative z-30 bg-[#0b1b2b]/95 backdrop-blur-xl border-b border-white/10 shadow-xl">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-                {/* Brand Logo */}
+        <header className="app-navbar relative z-30 border-b border-white/10">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 sm:gap-2 px-2 py-1.5 sm:px-6">
                 <button
                     type="button"
                     onClick={onGoHome}
-                    className="flex items-center gap-3 text-left group cursor-pointer focus:outline-hidden"
+                    className="flex shrink-0 items-center gap-2 text-left group cursor-pointer"
                     title="Return to home / choose topic"
                 >
-                    <div className="w-10 h-10 rounded-xl border border-amber-200/50 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-500 flex items-center justify-center text-[#281a08] shadow-lg shadow-amber-500/10 group-hover:scale-105 transition-transform duration-200">
-                        <span className="font-black text-lg tracking-wider">?Y</span>
+                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-amber-200/50 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-500 text-[#281a08] shadow-sm transition-transform group-hover:scale-105">
+                        <span className="text-xs sm:text-sm font-black tracking-wider">?Y</span>
                     </div>
-                    <div className="hidden sm:block">
-                        <div className="flex items-center gap-1.5">
-                            <span className="font-display font-black text-lg text-white tracking-tight group-hover:text-amber-200 transition-colors">
-                Curious-Y
-                            </span>
-                            <span className="text-[9px] uppercase font-black tracking-widest bg-amber-300/10 text-amber-200 px-1.5 py-0.5 rounded-md border border-amber-300/20">
-                Kingdoms
-                            </span>
-                        </div>
-                        <p className="text-[10px] text-slate-400 font-semibold hidden sm:block">
-              Build your realm with knowledge
-                        </p>
-                    </div>
+                    <span className="hidden lg:inline font-display text-base font-black tracking-tight text-white group-hover:text-amber-200 transition-colors">
+                        Curious-Y
+                    </span>
                 </button>
 
-                {/* Right Actions */}
-                <div className="flex items-center gap-1 sm:gap-3">
-                    {/* Install App Button (When available or on mobile/tablets) */}
-                    {!isStandalone && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (deferredPrompt) {
-                                    handleNativeInstall();
-                                } else {
-                                    setInstallModalOpen(true);
-                                }
-                            }}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
-                            title="Install Curious-Y PWA on your device"
-                        >
-                            <Smartphone className="w-4 h-4 text-sky-300" />
-                            <span className="hidden sm:inline">Install</span>
-                        </button>
-                    )}
+                {navigation}
 
-                    {/* Concepts / Knowledge Graph Button */}
+                <div className="flex shrink-0 items-center gap-1">
                     {onOpenConcepts && (
-                        <button
-                            type="button"
-                            onClick={onOpenConcepts}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
-                            title="Open your knowledge base and discovery map"
-                        >
-                            <Network className="w-4 h-4 text-brand-600" />
-                            <span className="hidden sm:inline">Knowledge</span>
+                        <button type="button" onClick={onOpenConcepts} aria-label="Knowledge" title="Knowledge graph" className={iconAction}>
+                            <Network aria-hidden="true" className="h-4 w-4 text-sky-300" />
+                            <span className="hidden xl:inline">Knowledge</span>
                         </button>
                     )}
-
-                    {/* History Button */}
-                    <button
-                        type="button"
-                        onClick={onOpenHistory}
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
-                        title="View learning history and chats"
-                    >
-                        <History className="w-4 h-4 text-indigo-600" />
-                        <span className="hidden sm:inline">History</span>
+                    <button type="button" onClick={onOpenHistory} aria-label="History" title="View learning history and chats" className={iconAction}>
+                        <History aria-hidden="true" className="h-4 w-4 text-indigo-300" />
+                        <span className="hidden xl:inline">History</span>
                     </button>
-
-                    {/* Settings Button */}
-                    <button
-                        type="button"
-                        onClick={onOpenSettings}
-                        className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
-                        title="Application settings"
-                    >
-                        <SettingsIcon className="w-4 h-4 text-slate-300" />
-                        <span className="hidden sm:inline">Settings</span>
+                    <button type="button" onClick={onOpenSettings} aria-label="Settings" title="Settings" className={iconAction}>
+                        <SettingsIcon aria-hidden="true" className="h-4 w-4 text-slate-300" />
+                        <span className="hidden xl:inline">Settings</span>
                     </button>
-
-                    {/* User Profile Menu */}
                     {user && (
-                        <div className="relative">
-                            <button
-                                type="button"
-                                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                                className="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 hover:bg-white/10 transition-all cursor-pointer"
-                            >
-                                {avatarUrl ? (
-                                    <img
-                                        src={avatarUrl}
-                                        alt={fullName}
-                                        className="w-7 h-7 rounded-lg object-cover border border-slate-200"
-                                    />
-                                ) : (
-                                    <div className="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-xs">
-                                        <User className="w-4 h-4" />
-                                    </div>
-                                )}
-                                <span className="text-xs font-bold text-slate-200 max-w-[90px] truncate hidden md:inline">
-                                    {fullName}
-                                </span>
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                            </button>
-
-                            {/* Profile Dropdown */}
-                            {profileDropdownOpen && (
-                                <>
-                                    <div
-                                        className="fixed inset-0 z-30"
-                                        onClick={() => setProfileDropdownOpen(false)}
-                                    />
-                                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-40 animate-slide-up">
-                                        <div className="px-4 py-2.5 border-b border-slate-100">
-                                            <div className="font-bold text-sm text-slate-900 truncate">{fullName}</div>
-                                            <div className="text-xs text-slate-500 truncate">{user.email || 'Google User'}</div>
-                                            {isDemoUser && (
-                                                <span className="inline-block mt-1 text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">
-                          Guest / Preview Mode
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="p-1">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setProfileDropdownOpen(false);
-                                                    onOpenSettings();
-                                                }}
-                                                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-                                            >
-                                                <SettingsIcon className="w-4 h-4 text-brand-600" />
-                                                <span>Application Settings</span>
-                                            </button>
-
-                                            {onOpenConcepts && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setProfileDropdownOpen(false);
-                                                        onOpenConcepts();
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-                                                >
-                                                    <Network className="w-4 h-4 text-brand-600" />
-                                                    <span>Knowledge Graph (DAG)</span>
-                                                </button>
-                                            )}
-
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setProfileDropdownOpen(false);
-                                                    onOpenHistory();
-                                                }}
-                                                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-                                            >
-                                                <History className="w-4 h-4 text-indigo-600" />
-                                                <span>Saved Question History</span>
-                                            </button>
-
-                                            {!isStandalone && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setProfileDropdownOpen(false);
-                                                        if (deferredPrompt) {
-                                                            handleNativeInstall();
-                                                        } else {
-                                                            setInstallModalOpen(true);
-                                                        }
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-                                                >
-                                                    <Smartphone className="w-4 h-4 text-brand-600" />
-                                                    <span>Install Mobile App</span>
-                                                </button>
-                                            )}
-
-                                            <div className="my-1 border-t border-slate-100" />
-
-                                            <button
-                                                type="button"
-                                                onClick={async () => {
-                                                    setProfileDropdownOpen(false);
-                                                    await signOut();
-                                                }}
-                                                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                                            >
-                                                <LogOut className="w-4 h-4" />
-                                                <span>Sign Out</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </>
-                            )}
-                        </div>
+                        <ProfileMenu
+                            fullName={fullName}
+                            email={user.email}
+                            avatarUrl={avatarUrl}
+                            isDemoUser={isDemoUser}
+                            showInstall={!isStandalone}
+                            onInstall={openInstall}
+                            onSignOut={signOut}
+                        />
                     )}
                 </div>
             </div>
@@ -279,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <InstallAppModal
                 isOpen={installModalOpen}
                 onClose={() => setInstallModalOpen(false)}
-                onNativeInstall={handleNativeInstall}
+                onNativeInstall={promptInstall}
                 canNativeInstall={!!deferredPrompt}
             />
         </header>

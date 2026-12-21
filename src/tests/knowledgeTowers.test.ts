@@ -93,15 +93,15 @@ describe('Knowledge Towers', () => {
     it('applies every domain to actual stats with additive damage', () => {
         const all = emptyTowers(); TOWERS.forEach(t => all.points[t.key] = 15 * TOWER_SCALE);
         const base = unitStats('ballista', 5), siege = applyTowerModifiers(base, all);
-        expect(siege.damage).toBeCloseTo(base.damage * (1 + .025 + .025 + .02));
-        expect(siege.castleMultiplier).toBe(3.075); expect(siege.armor).toBe(.015);
-        expect(siege.splash?.fraction).toBe(.37); expect(siege.range).toBe(base.range);
-        expect(siege.spawnInterval).toBeCloseTo(base.spawnInterval / 1.02, 5); expect(siege.speed).toBe(base.speed);
+        expect(siege.damage).toBeCloseTo(base.damage * (1 + .3 + .4 + .25));
+        expect(siege.castleMultiplier).toBe(4.5); expect(siege.armor).toBe(.1);
+        expect(siege.splash?.fraction).toBe(.5); expect(siege.range).toBe(base.range);
+        expect(siege.spawnInterval).toBeCloseTo(base.spawnInterval / 1.25, 5); expect(siege.speed).toBe(base.speed);
         const s = ready(); s.towers = all;
-        expect(createBattle(s).config.slots[0]!.hp).toBeCloseTo(unitStats('militia', 1).hp * 1.025);
+        expect(createBattle(s).config.slots[0]!.hp).toBeCloseTo(unitStats('militia', 1).hp * 1.3);
         const healer = applyTowerModifiers(unitStats('medic', 5), all);
-        expect(healer.healBudget).toBeCloseTo(24 * 1.02); expect(healer.healPerSecond).toBeCloseTo(3 * 1.02); expect(healer.damage).toBe(0);
-        expect(healer.speed).toBeCloseTo(2 * 1.025);
+        expect(healer.healBudget).toBeCloseTo(24 * 1.4); expect(healer.healPerSecond).toBeCloseTo(3 * 1.4); expect(healer.damage).toBe(0);
+        expect(healer.speed).toBeCloseTo(2 * 1.25);
         for (const u of UNITS) {
             const stats = applyTowerModifiers(unitStats(u.id, 5), all);
             expect(stats.armor).toBeLessThanOrEqual(.5); expect(stats.spawnInterval).toBeGreaterThanOrEqual(.25);
@@ -212,7 +212,7 @@ describe('Knowledge Towers', () => {
                 type: 'start',
                 stage: 1
             });
-            for (let i = 0; i < 212; i++) {
+            for (let i = 0; i < 180; i++) {
                 battle = applyAction(battle, { type: 'tick' });
             }
 

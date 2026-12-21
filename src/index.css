@@ -460,3 +460,11 @@
   width: 1px !important;
   overflow: hidden !important;
 }
+
+@media (max-width: 639px) {
+  .game-currency {
+    gap: 0.2rem;
+    padding: 0.14rem 0.34rem;
+    font-size: 0.65rem;
+  }
+}

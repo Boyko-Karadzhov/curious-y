@@ -1,4 +1,4 @@
-import { advanceBattle, availableProduction, battleSeconds, createBattle, eligibleUnit, replayBattle, recruitmentCost, tradeCost, unitDefinition, upgradeStatus, type ArmySlots, type Battle, type BuildingCost, type Fighter, type Kingdom } from './game';
+import { advanceBattle, availableProduction, battleSeconds, createBattle, eligibleUnit, FOOD_PER_FARM_LEVEL, replayBattle, recruitmentCost, tradeCost, unitDefinition, upgradeStatus, type ArmySlots, type Battle, type BuildingCost, type Fighter, type Kingdom } from './game';
 import { classDamageMultiplier } from '../../../supabase/functions/_shared/units';
 import { trainingSuggestion } from './unitTraining';
 
@@ -105,7 +105,7 @@ function recruitImprovement(state: Kingdom): Improvement | undefined {
         return ready ? {
             label: 'Build Farm',
             cost,
-            reason: 'The first harvest gives you 8 Food, enough for one recruitment pack.',
+            reason: `The first harvest gives you ${FOOD_PER_FARM_LEVEL} Food, enough for one recruitment pack.`,
             destination: 'farm'
         }
             : {

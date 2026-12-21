@@ -396,7 +396,7 @@ function LearningStage({ app }: { app: AppController }) {
 
 export function LearningDeck({ app }: { app: AppController }) {
     return (
-        <div id="learning-deck" tabIndex={-1} className="scroll-mt-40 min-w-0 space-y-6 order-first w-full">
+        <div id="learning-deck" tabIndex={-1} className="scroll-mt-32 min-w-0 space-y-5 w-full">
             <ApiKeyBanner app={app} />
             <LearningErrorAlert app={app} />
             <LearningStage app={app} />

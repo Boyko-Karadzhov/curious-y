@@ -3,16 +3,19 @@ import balance from './game-balance.json' with { type: 'json' };
 
 export const BASE_GOLD = balance.economy.dailyProduction.baseGold;
 export const FOOD_PER_FARM_LEVEL = balance.economy.dailyProduction.foodPerFarmLevel;
-export const METAL_PER_MINUTE_PER_LEVEL = balance.economy.dailyProduction.metalPerMinutePerLevel;
+export const METAL_PER_HOUR_PER_LEVEL = balance.economy.dailyProduction.metalPerHourPerLevel;
+export const METAL_STORAGE_HOURS = balance.economy.dailyProduction.metalStorageHours;
+const HOUR_MS = 3600000;
 export const utcDay = (now: string = new Date().toISOString()) => now.slice(0, 10);
 export const dailyTribute = (territories: number) => territories * balance.economy.dailyProduction.tributePerTerritory;
 
 export function availableProduction(state: Kingdom, now: string = new Date().toISOString()) {
     const food = state.buildings.farm > 0 && state.production.foodDay !== utcDay(now)
         ? state.buildings.farm * FOOD_PER_FARM_LEVEL : 0;
-    const minutes = Math.max(0, Math.floor((Date.parse(now) - Date.parse(state.production.metalAt)) / 60000));
+    const hours = Math.max(0, Math.floor((Date.parse(now) - Date.parse(state.production.metalAt)) / HOUR_MS));
+    const capacity = state.buildings.smelter * METAL_STORAGE_HOURS * METAL_PER_HOUR_PER_LEVEL;
     const metal = state.buildings.smelter > 0
-        ? Math.min(state.buildings.smelter * balance.economy.dailyProduction.metalStorageMinutes, state.production.metalStored + minutes * state.buildings.smelter * METAL_PER_MINUTE_PER_LEVEL) : 0;
+        ? Math.min(capacity, state.production.metalStored + hours * state.buildings.smelter * METAL_PER_HOUR_PER_LEVEL) : 0;
     const gold = state.tribute.day !== utcDay(now) || !state.tribute.claimed
         ? BASE_GOLD + dailyTribute(state.cleared) : 0;
     const battle = state.battle?.result === 'victory' && !state.battle.rewardCollected
@@ -48,9 +51,10 @@ function resetMetalClock(state: Kingdom, now: string, metal: number) {
         return;
     }
 
-    const elapsed = Math.max(0, Math.floor((Date.parse(now) - Date.parse(state.production.metalAt)) / 60000));
-    state.production.metalAt = metal >= state.buildings.smelter * balance.economy.dailyProduction.metalStorageMinutes
-        ? now : new Date(Date.parse(state.production.metalAt) + elapsed * 60000).toISOString();
+    const elapsed = Math.max(0, Math.floor((Date.parse(now) - Date.parse(state.production.metalAt)) / HOUR_MS));
+    const capacity = state.buildings.smelter * METAL_STORAGE_HOURS * METAL_PER_HOUR_PER_LEVEL;
+    state.production.metalAt = metal >= capacity
+        ? now : new Date(Date.parse(state.production.metalAt) + elapsed * HOUR_MS).toISOString();
     state.production.metalStored = 0;
 }
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Hammer, Coins, Shield, Sparkles, Swords } from 'lucide-react';
+import { Coins, Hammer, Shield, Sparkles, Swords } from 'lucide-react';
 import { Action, Kingdom, UNIT_CLASSES, EQUIPMENT_SLOTS, FORGE, forgeCost, forgeOdds, canAfford, equipmentKey, equipmentName, equipmentSellGold, baseDescription, bonusDescription, type ForgedItem, type EquipmentSlot } from '../../lib/kingdom/game';
 import { ResourceCost } from '../game/ResourceAmount';
 import './forge.css';
@@ -57,7 +57,7 @@ export function ForgePanel({state,perform,blocked}:Props) {
     };
 
     return <section className="forge-panel" aria-label="Forge workshop">
-        <div className="forge-heading"><div><p className="forge-eyebrow">Metal becomes equipment</p><h3><Hammer size={22}/> The Forge <span>Level {level}</span></h3></div><span className="forge-gold"><Coins size={16}/> {state.gold.toLocaleString()} Gold</span></div>
+        <div className="forge-heading"><div><p className="forge-eyebrow">Metal becomes equipment</p><h3><Hammer size={22}/> The Forge <span>Level {level}</span></h3></div><span className="forge-gold"><Coins size={15}/> {state.gold.toLocaleString()} Gold</span></div>
         <p className="forge-intro">Forge one weapon, armor or artifact for any class. Equip it or sell it for Gold.</p>
         <div className="forge-workbench">
             <div className="forge-controls">

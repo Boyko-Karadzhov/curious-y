@@ -48,7 +48,7 @@ describe('campaign session', () => {
             type: 'building',
             id: 'farm'
         });
-        expect(built.food).toBe(8);
+        expect(built.food).toBe(12);
         expect(battleImprovement(built).label).toBe('Recruit reinforcements');
     });
 

@@ -32,9 +32,9 @@
     "dailyProduction": {
       "baseGold": 100,
       "tributePerTerritory": 10,
-      "foodPerFarmLevel": 8,
-      "metalPerMinutePerLevel": 1,
-      "metalStorageMinutes": 1440
+      "foodPerFarmLevel": 12,
+      "metalPerHourPerLevel": 1,
+      "metalStorageHours": 24
     },
     "trade": {
       "goldBuyBase": 11,
@@ -297,18 +297,18 @@
       15
     ],
     "maxLevel": 5,
-    "forceDamage": 0.005,
-    "forceArmor": 0.003,
-    "runesDamage": 0.004,
-    "runesKeep": 0.002,
-    "reagentsDamage": 0.005,
-    "reagentsSplash": 0.004,
-    "essenceHp": 0.005,
-    "essenceHealing": 0.004,
-    "coresRecruitment": 0.004,
-    "astralRange": 0.005,
-    "insightSpeed": 0.005,
-    "influenceKeep": 0.003
+    "forceDamage": 0.06,
+    "forceArmor": 0.02,
+    "runesDamage": 0.05,
+    "runesKeep": 0.04,
+    "reagentsDamage": 0.08,
+    "reagentsSplash": 0.03,
+    "essenceHp": 0.06,
+    "essenceHealing": 0.08,
+    "coresRecruitment": 0.05,
+    "astralRange": 0.05,
+    "insightSpeed": 0.05,
+    "influenceKeep": 0.06
   },
   "campaign": {
     "stagesPerChapter": 10,
@@ -318,7 +318,18 @@
     "enemyCastleChapterCap": 4,
     "enemyCastleLateGrowth": 0.3,
     "enemyPowerAfterFirstStage": 3,
-    "firstChapterEnemyPower": [1, 1.4, 1.4, 1.5, 1.65, 1.7, 1.75, 1.75, 1.7, 1.85],
+    "firstChapterEnemyPower": [
+      1,
+      1.4,
+      1.4,
+      1.5,
+      1.65,
+      1.7,
+      1.75,
+      1.75,
+      1.7,
+      1.85
+    ],
     "enemyFirstStageSpawnInterval": 16.5,
     "enemyFirstStageFirstSpawn": 9,
     "enemyFirstSpawn": 3,
