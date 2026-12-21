@@ -31,7 +31,8 @@ interface Props {
     onSelectGoal?: (goal: ProgressionGoal) => void;
 }
 
-const primaryBtn = 'min-h-11 w-full rounded-xl px-4 py-2.5 text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors';
+const primaryBtn = 'min-h-10 w-full rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors';
+const jumpPill = 'rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-white/10 hover:text-white transition-colors';
 
 function SelectionSummary({ state, selection, active, blocked, act, onPrepareArmy }: {
     state: Kingdom;
@@ -46,10 +47,10 @@ function SelectionSummary({ state, selection, active, blocked, act, onPrepareArm
         const unlocks = BUILDING_DEFINITIONS.filter(b => b.unlock === level + 1).map(b => b.name).join(', ');
         return (
             <>
-                <p className="text-sm font-extrabold text-slate-900">{keepAppearance(level)} · {castleHp(level)} castle HP</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">Your Keep unlocks construction. Learning resources fund upgrades; Food recruits units and Metal forges equipment.</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900">{keepAppearance(level)} · {castleHp(level)} castle HP</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">Your Keep unlocks construction. Learning resources fund upgrades; Food recruits units and Metal forges equipment.</p>
                 {level < cap && (
-                    <p className="mt-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs font-semibold text-emerald-900">
+                    <p className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 text-xs font-semibold text-emerald-900">
                         Next: +{castleHp(level + 1) - castleHp(level)} castle HP ({castleHp(level + 1)} total){unlocks && ` · unlocks ${unlocks}`}
                     </p>
                 )}
@@ -66,9 +67,9 @@ function SelectionSummary({ state, selection, active, blocked, act, onPrepareArm
                     <p className="pt-1 font-semibold text-slate-700">{stats.hp} HP · {unitDamagePerSecond(stats)} damage/sec</p>
                 </div>
             )}
-            {!military && <p className="text-sm text-slate-700">Current: {effectDescription(spec.id, level, state.castle)}</p>}
+            {!military && <p className="text-xs sm:text-sm text-slate-700">Current: {effectDescription(spec.id, level, state.castle)}</p>}
             {!military && spec.id !== 'forge' && level < cap && (
-                <p className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs font-semibold text-emerald-900">
+                <p className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-2.5 py-1.5 text-xs font-semibold text-emerald-900">
                     Next: {effectDescription(spec.id, level + 1, Math.max(state.castle, status.requiredCastle))}
                 </p>
             )}
@@ -77,20 +78,20 @@ function SelectionSummary({ state, selection, active, blocked, act, onPrepareArm
             {spec.id === 'farm' && level === 0 && <p className="mt-2 text-xs font-semibold text-emerald-800">The first harvest adds {FOOD_PER_FARM_LEVEL} Food as soon as you build.</p>}
             {isRecruitingBuilding(spec.id) && level > 0 && <RecruitmentPanel key={spec.id} state={state} id={spec.id} blocked={blocked} perform={act} onEquipped={onPrepareArmy} />}
             {spec.id === 'academy' && level > 0 && (
-                <div className="mt-3 space-y-2" aria-label="Battle doctrines">
+                <div className="mt-2.5 space-y-1.5" aria-label="Battle doctrines">
                     {DOCTRINES.map(d => (
                         <button key={d.id} type="button" aria-pressed={state.doctrine === d.id} disabled={blocked || active || level < d.level} onClick={() => void act({
                             type: 'doctrine',
                             id: d.id
-                        })} className="block w-full rounded-xl border border-slate-300 bg-white p-3 text-left text-xs aria-pressed:border-sky-500 aria-pressed:bg-sky-50 disabled:opacity-40">
-                            <strong className="text-sm text-slate-900">{d.name}</strong>
+                        })} className="block w-full rounded-xl border border-slate-300 bg-white p-2.5 text-left text-xs aria-pressed:border-sky-500 aria-pressed:bg-sky-50 disabled:opacity-40">
+                            <strong className="text-xs sm:text-sm text-slate-900">{d.name}</strong>
                             <p className="mt-0.5 text-slate-600">{d.description}</p>
                             {level < d.level && <small className="text-slate-500">Academy level {d.level}</small>}
                         </button>
                     ))}
                 </div>
             )}
-            {spec.id === 'forge' && level > 0 && <a href="#forge-workshop" className={`${primaryBtn} mt-4 block text-center`}>{state.forge.pending ? 'Review forged item ↓' : 'Open Forge workshop ↓'}</a>}
+            {spec.id === 'forge' && level > 0 && <a href="#forge-workshop" className={`${primaryBtn} mt-3 block text-center`}>{state.forge.pending ? 'Review forged item ↓' : 'Open Forge workshop ↓'}</a>}
         </>
     );
 }
@@ -111,11 +112,11 @@ function UpgradePurchaseSection({ state, selection, blocked, busy, unavailable, 
     }
 
     return (
-        <div className="mt-4 space-y-2.5 border-t border-slate-200/80 pt-4">
+        <div className="mt-3 space-y-2 border-t border-slate-200/80 pt-3">
             {level < cap && (
-                <div className="rounded-xl bg-white/80 border border-slate-200 px-3 py-2.5 text-sm">
+                <div className="rounded-xl bg-white/80 border border-slate-200 px-2.5 py-2 text-xs sm:text-sm">
                     <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">{level ? 'Upgrade cost' : 'Construction cost'}</p>
-                    <p className="mt-1 font-bold text-slate-900"><ResourceCost state={unavailable ? undefined : state} cost={status.cost} /></p>
+                    <p className="mt-0.5 font-bold text-slate-900"><ResourceCost state={unavailable ? undefined : state} cost={status.cost} /></p>
                 </div>
             )}
             <button type="button" className={`${primaryBtn} flex items-center justify-center gap-2`} aria-description={availableAction ?? undefined} disabled={blocked || !status.ready} onClick={onPerform}>
@@ -135,7 +136,7 @@ function UpgradePurchaseSection({ state, selection, blocked, busy, unavailable, 
                         type: 'castle',
                         level: level + 1
                     });
-                }} className="min-h-9 text-xs font-bold text-brand-700 underline disabled:opacity-50">
+                }} className="min-h-8 text-xs font-bold text-brand-700 underline disabled:opacity-50">
                     {spec ? `Set ${spec.name} goal` : 'Set Castle upgrade goal'}
                 </button>
             )}
@@ -190,19 +191,21 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
     };
 
     return (
-        <div className="space-y-5" aria-label="Castle management">
-            <section className="overflow-hidden rounded-3xl border border-white/10 bg-slate-900 shadow-xl">
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5 sm:px-6">
-                    <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
-                        <Castle className="h-5 w-5 text-amber-300" />
-                        Your Castle <span className="text-sm font-semibold text-slate-400">· Level {state.castle}</span>
+        <div className="space-y-3" aria-label="Castle management">
+            <section id="castle-courtyard" className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-xl">
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5 sm:px-4">
+                    <h2 className="flex items-center gap-1.5 text-base font-extrabold text-white">
+                        <Castle className="h-4 w-4 text-amber-300" />
+                        Your Castle <span className="text-xs font-semibold text-slate-400">· Level {state.castle}</span>
                     </h2>
-                    <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-300">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1"><Shield size={13} className="text-sky-300" /> {castleHp(state.castle)} HP</span>
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1"><Flag size={13} className="text-amber-300" /> {state.cleared} territories</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-300">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-0.5"><Shield size={12} className="text-sky-300" /> {castleHp(state.castle)} HP</span>
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-0.5"><Flag size={12} className="text-amber-300" /> {state.cleared} territories</span>
+                        <a href="#castle-towers" className={jumpPill}>Towers ↓</a>
+                        {state.buildings.forge > 0 && <a href="#forge-workshop" className={jumpPill}>Forge ↓</a>}
                     </div>
                 </header>
-                <div className="grid items-stretch xl:grid-cols-[minmax(0,1fr)_330px]">
+                <div className="grid items-stretch md:grid-cols-[minmax(0,1fr)_285px]">
                     <CastleMap
                         unavailable={unavailable}
                         state={state}
@@ -214,8 +217,8 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                         }}
                         onInspect={() => inspectBuilding(details.current)}
                     />
-                    <section id="castle-building-details" ref={details} tabIndex={-1} aria-label={`${name} details`} className="scroll-mt-32 bg-[#f5f3ea] p-5 text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 sm:p-6">
-                        <button type="button" className="mb-3 min-h-9 text-xs font-bold text-slate-600 xl:hidden" onClick={() => {
+                    <section id="castle-building-details" ref={details} tabIndex={-1} aria-label={`${name} details`} className="scroll-mt-4 bg-[#f5f3ea] p-3.5 text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500 sm:p-4">
+                        <button type="button" className="mb-2 min-h-8 text-xs font-bold text-slate-600 md:hidden" onClick={() => {
                             const plot = document.getElementById(selected === 'castle' ? 'kingdom-castle' : `kingdom-building-${selected}`);
                             plot?.focus({ preventScroll: true });
                             plot?.scrollIntoView({
@@ -225,13 +228,13 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                         }}>← Back to Castle map</button>
                         <div className="flex items-center justify-between gap-2">
                             <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">{spec?.branch ?? 'Heart of your Castle'}</p>
-                            <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">{level ? `Level ${level} / ${cap}` : 'Not built'}</span>
+                            <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-700">{level ? `Level ${level} / ${cap}` : 'Not built'}</span>
                         </div>
-                        <h3 className="mb-3 mt-1.5 text-xl font-extrabold text-slate-900">{name}</h3>
+                        <h3 className="mb-2 mt-1 text-lg font-extrabold text-slate-900">{name}</h3>
                         <div className="castle-detail-art">{spec ? <BuildingVisual id={spec.id} /> : <KeepVisual level={state.castle} />}</div>
                         <SelectionSummary state={state} selection={selection} active={active} blocked={blocked} act={act} onPrepareArmy={onPrepareArmy} />
                         {spec && isRecruitingBuilding(spec.id) && level > 0 && onSelectGoal && (
-                            <button type="button" className="mt-2 min-h-9 text-xs font-bold text-brand-700 underline" onClick={() => {
+                            <button type="button" className="mt-1.5 min-h-8 text-xs font-bold text-brand-700 underline" onClick={() => {
                                 if (isRecruitingBuilding(spec.id)) {
                                     setGoalExpanded(true);
                                     onSelectGoal({
@@ -244,30 +247,32 @@ export const KingdomPanel: React.FC<Props> = ({ state, act, unavailable, serverB
                         )}
                         <UpgradePurchaseSection state={state} selection={selection} blocked={blocked} busy={busy} unavailable={unavailable} onPerform={() => void perform()} onSelectGoal={onSelectGoal} onGoalExpanded={() => setGoalExpanded(true)} />
                         {military && onPrepareArmy && !!level && state.armySlots.includes(null) && Object.values(state.units).some(r => r.unitId === military.unitId) && (
-                            <button type="button" disabled={blocked || active} onClick={() => onPrepareArmy(state.armySlots.indexOf(null))} className="mt-2 min-h-9 text-xs font-bold text-brand-700 underline disabled:opacity-50">
+                            <button type="button" disabled={blocked || active} onClick={() => onPrepareArmy(state.armySlots.indexOf(null))} className="mt-1.5 min-h-8 text-xs font-bold text-brand-700 underline disabled:opacity-50">
                                 {UNITS.find(u => u.id === military.unitId)!.name} available · Go to empty square {state.armySlots.indexOf(null) + 1}
                             </button>
                         )}
-                        {notice && <p role="status" className="mt-2.5 text-xs font-semibold text-brand-800">{notice}</p>}
-                        <button type="button" disabled={blocked || !!learningBlocked} onClick={learnForUpgrade} className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-700">
-                            <BookOpen size={14} /> Earn more by learning
+                        {notice && <p role="status" className="mt-2 text-xs font-semibold text-brand-800">{notice}</p>}
+                        <button type="button" disabled={blocked || !!learningBlocked} onClick={learnForUpgrade} className="mt-1.5 inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-700">
+                            <BookOpen size={13} /> Earn more by learning
                         </button>
                     </section>
                 </div>
-                <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-5 py-2.5 text-[11px] text-slate-400">
+                <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-3.5 py-2 text-[11px] text-slate-400">
                     <span>{BUILDING_DEFINITIONS.filter(b => state.buildings[b.id] > 0).length} / {BUILDING_DEFINITIONS.length} buildings constructed</span>
-                    <span className="inline-flex items-center gap-1.5"><Sparkles size={13} className="text-amber-300" /> Gold markers show available builds, recruitment and forging</span>
+                    <span className="inline-flex items-center gap-1.5"><Sparkles size={12} className="text-amber-300" /> Gold markers show available builds, recruitment and forging</span>
                 </footer>
             </section>
             {state.buildings.forge > 0 && <div id="forge-workshop"><ForgePanel state={state} perform={act} blocked={blocked} /></div>}
-            <KnowledgeTowers state={state} onLearnTopic={onLearnTopic} learningBlocked={unavailable ? 'Reload Castle to view verified progress.' : learningBlocked} pendingReward={pendingReward} />
+            <div id="castle-towers">
+                <KnowledgeTowers state={state} onLearnTopic={onLearnTopic} learningBlocked={unavailable ? 'Reload Castle to view verified progress.' : learningBlocked} pendingReward={pendingReward} />
+            </div>
             {goalCard && (
-                <details open={goalExpanded} onToggle={event => setGoalExpanded(event.currentTarget.open)} className="rounded-2xl border border-white/10 bg-slate-900/95 p-4">
-                    <summary className="cursor-pointer text-sm font-bold text-slate-200 hover:text-white">Your learning & upgrade goal</summary>
-                    <div className="mt-4">{goalCard}</div>
+                <details id="castle-goal" open={goalExpanded} onToggle={event => setGoalExpanded(event.currentTarget.open)} className="rounded-2xl border border-white/10 bg-slate-900/95 p-3">
+                    <summary className="cursor-pointer text-xs sm:text-sm font-bold text-slate-200 hover:text-white">Your learning & upgrade goal</summary>
+                    <div className="mt-3">{goalCard}</div>
                 </details>
             )}
-            <p className="text-center text-xs text-slate-500">{serverBacked ? 'Your Castle and campaign save securely to your account.' : 'Explorer Demo · Progress saves to this browser.'}</p>
+            <p className="text-center text-[10px] text-slate-500">{serverBacked ? 'Your Castle and campaign save securely to your account.' : 'Explorer Demo · Progress saves to this browser.'}</p>
         </div>
     );
 };

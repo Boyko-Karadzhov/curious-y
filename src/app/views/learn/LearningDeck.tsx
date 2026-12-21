@@ -110,7 +110,7 @@ function ApiKeyBanner({ app }: { app: AppController }) {
     }
 
     return (
-        <div className="bg-white bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-indigo-500/10 border border-amber-300/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+        <div className="bg-white bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-indigo-500/10 border border-amber-300/80 rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-xs">
             <div className="flex items-start gap-3">
                 <div className="p-2 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
                     <Key className="w-5 h-5" />
@@ -396,7 +396,7 @@ function LearningStage({ app }: { app: AppController }) {
 
 export function LearningDeck({ app }: { app: AppController }) {
     return (
-        <div id="learning-deck" tabIndex={-1} className="scroll-mt-32 min-w-0 space-y-5 w-full">
+        <div id="learning-deck" tabIndex={-1} className="scroll-mt-4 min-w-0 space-y-3 w-full">
             <ApiKeyBanner app={app} />
             <LearningErrorAlert app={app} />
             <LearningStage app={app} />

@@ -12,6 +12,10 @@ export function useAppNavigation(settingsOpen: boolean) {
     const selectTab = (next: AppView) => {
         if (next !== view) {
             setView(next);
+            document.getElementById('game-stage')?.scrollTo?.({
+                top: 0,
+                behavior: 'instant'
+            });
             window.scrollTo({
                 top: 0,
                 behavior: 'instant'

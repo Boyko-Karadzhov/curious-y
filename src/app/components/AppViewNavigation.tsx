@@ -13,9 +13,13 @@ interface AppViewNavigationProps {
     onViewChange: (view: AppView) => void;
 }
 
-const inactive = 'text-slate-300 hover:bg-white/10 hover:text-white';
-const active = 'bg-sky-600 text-white shadow-sm shadow-sky-950/40 ring-1 ring-sky-300/35';
-const tabButton = 'relative inline-flex min-h-9 items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 text-xs sm:text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300';
+const dockTab = 'relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] sm:text-xs font-extrabold tracking-wide transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300';
+const inactive = 'text-slate-400 hover:bg-white/5 hover:text-slate-100';
+const active = 'bg-sky-500/15 text-white ring-1 ring-sky-400/35 shadow-[inset_0_1px_0_rgba(125,211,252,0.2)]';
+
+function ActiveIndicator() {
+    return <span aria-hidden="true" className="absolute top-0 inset-x-5 sm:inset-x-10 h-[2.5px] rounded-full bg-sky-400" />;
+}
 
 export function AppViewNavigation({
     view,
@@ -27,40 +31,60 @@ export function AppViewNavigation({
 }: AppViewNavigationProps) {
     const battleActionAvailable = !unavailable && unitCollectionActions(state).size > 0;
     return (
-        <nav aria-label="Battle, Castle and Learn" className="flex items-center gap-0.5 rounded-xl border border-white/10 bg-slate-950/60 p-0.5">
+        <nav
+            aria-label="Battle, Castle and Learn"
+            className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 pb-[max(0.3rem,env(safe-area-inset-bottom,0px))] sm:px-3"
+        >
             <button
                 type="button"
                 aria-pressed={view === 'battle'}
                 aria-description={battleActionAvailable ? 'Unit collection actions available' : undefined}
                 onClick={() => onViewChange('battle')}
-                className={`${tabButton} ${view === 'battle' ? active : inactive}`}
+                className={`${dockTab} ${view === 'battle' ? active : inactive}`}
             >
-                <Swords aria-hidden="true" className="hidden sm:block h-4 w-4 shrink-0" />
-                <span>Battle</span>
-                {battleActionAvailable && <AvailableActionIndicator label="Unit collection actions available" />}
+                {view === 'battle' && <ActiveIndicator />}
+                <Swords aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${view === 'battle' ? 'text-sky-300' : ''}`} />
+                <span className="truncate">Battle</span>
+                {battleActionAvailable && (
+                    <span className="absolute right-2.5 top-1.5">
+                        <AvailableActionIndicator label="Unit collection actions available" />
+                    </span>
+                )}
             </button>
             <button
                 type="button"
                 aria-pressed={view === 'castle'}
                 aria-description={castleActionAvailable ? 'Castle actions available' : undefined}
                 onClick={() => onViewChange('castle')}
-                className={`${tabButton} ${view === 'castle' ? active : inactive}`}
+                className={`${dockTab} ${view === 'castle' ? active : inactive}`}
             >
-                <Castle aria-hidden="true" className="hidden sm:block h-4 w-4 shrink-0" />
-                <span>Castle <span className="hidden lg:inline font-semibold text-white/80">· Level {state.castle}</span></span>
-                {castleActionAvailable && <AvailableActionIndicator label="Castle actions available" />}
+                {view === 'castle' && <ActiveIndicator />}
+                <Castle aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${view === 'castle' ? 'text-sky-300' : ''}`} />
+                <span className="truncate">
+                    Castle <span className="font-semibold opacity-80">· Level {state.castle}</span>
+                </span>
+                {castleActionAvailable && (
+                    <span className="absolute right-2.5 top-1.5">
+                        <AvailableActionIndicator label="Castle actions available" />
+                    </span>
+                )}
             </button>
             <button
                 type="button"
                 aria-pressed={view === 'learn'}
                 aria-description={learning === 'preparing' ? 'Preparing a question' : learning === 'ready' ? 'Question ready' : undefined}
                 onClick={() => onViewChange('learn')}
-                className={`${tabButton} ${view === 'learn' ? active : inactive}`}
+                className={`${dockTab} ${view === 'learn' ? active : inactive}`}
             >
-                <BookOpen aria-hidden="true" className="hidden sm:block h-4 w-4 shrink-0" />
-                <span>Learn</span>
-                {learning === 'preparing' && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 motion-safe:animate-spin" />}
-                {learning === 'ready' && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-300" />}
+                {view === 'learn' && <ActiveIndicator />}
+                <BookOpen aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 ${view === 'learn' ? 'text-sky-300' : ''}`} />
+                <span className="truncate">Learn</span>
+                {learning === 'preparing' && (
+                    <LoaderCircle aria-hidden="true" className="absolute right-2.5 top-1.5 h-3.5 w-3.5 text-sky-300 motion-safe:animate-spin" />
+                )}
+                {learning === 'ready' && (
+                    <span aria-hidden="true" className="absolute right-2.5 top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                )}
             </button>
         </nav>
     );

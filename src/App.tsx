@@ -42,35 +42,27 @@ export const AppContent: React.FC = () => {
         return <LoginModal />;
     }
 
-    const navigation = (
-        <AppViewNavigation
-            view={app.navigation.view}
+    const resources = (
+        <ResourceBar
             state={app.kingdom.state}
             unavailable={app.kingdom.unavailable}
-            castleActionAvailable={app.castleActionAvailable}
-            learning={learningIndicator(app)}
-            onViewChange={app.navigation.selectTab}
+            topics={relevantResources(app)}
+            actions={<ProductionPanel state={app.kingdom.state} unavailable={app.kingdom.unavailable} act={app.kingdom.act} />}
         />
     );
 
     return (
         <AppShell>
-            <div className="sticky top-0 z-30 bg-[#081523]/95 backdrop-blur-xl shadow-lg shadow-black/20">
+            <div className="shrink-0 z-30 bg-[#071320]/95 backdrop-blur-xl border-b border-white/10 pt-[env(safe-area-inset-top,0px)]">
                 <Navbar
-                    navigation={navigation}
+                    resources={resources}
                     onOpenSettings={app.dialogs.openSettings}
                     onOpenHistory={app.dialogs.openHistory}
                     onOpenConcepts={app.openConcepts}
                     onGoHome={app.learning.resetHome}
                 />
-                <ResourceBar
-                    state={app.kingdom.state}
-                    unavailable={app.kingdom.unavailable}
-                    topics={relevantResources(app)}
-                    actions={<ProductionPanel state={app.kingdom.state} unavailable={app.kingdom.unavailable} act={app.kingdom.act} />}
-                />
             </div>
-            <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+            <main id="game-stage" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-2.5 sm:px-4 sm:py-3 space-y-3 scroll-pb-4">
                 <AppStatusAlerts
                     kingdomError={app.kingdom.error}
                     kingdomUnavailable={app.kingdom.unavailable}
@@ -82,7 +74,17 @@ export const AppContent: React.FC = () => {
                 />
                 <AppWorkspace app={app} />
             </main>
-            <AppFooter isDemoUser={app.auth.isDemoUser} />
+            <div className="shrink-0 z-30 border-t border-white/10 bg-[#07111e]/98 backdrop-blur-xl">
+                <AppViewNavigation
+                    view={app.navigation.view}
+                    state={app.kingdom.state}
+                    unavailable={app.kingdom.unavailable}
+                    castleActionAvailable={app.castleActionAvailable}
+                    learning={learningIndicator(app)}
+                    onViewChange={app.navigation.selectTab}
+                />
+                <AppFooter isDemoUser={app.auth.isDemoUser} />
+            </div>
             <AppDialogs
                 settingsOpen={app.dialogs.settingsOpen}
                 historyOpen={app.dialogs.historyOpen}

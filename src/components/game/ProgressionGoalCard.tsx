@@ -191,7 +191,7 @@ export function ProgressionGoalCard(props: ProgressionGoalProps) {
     const { state, goal, onSelect, unavailable, preferenceError, preferenceLoaded = true, preferenceSaving = false, onRetryPreference } = props;
     const options = goalOptions(state);
     return (
-        <section aria-label="Current progression goal" className="rounded-2xl border border-amber-300/25 bg-slate-900/95 p-4 text-slate-100 shadow-lg space-y-3">
+        <section aria-label="Current progression goal" className="rounded-2xl border border-amber-300/25 bg-slate-900/95 p-3 text-slate-100 shadow-lg space-y-2.5">
             <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-amber-300">Your next goal</h2>
                 <HelpTip label="About your next goal">
@@ -201,7 +201,7 @@ export function ProgressionGoalCard(props: ProgressionGoalProps) {
             </div>
             {preferenceSaving && <p role="status" className="text-xs text-amber-200">Saving your goal…</p>}
             <GoalBody {...props} />
-            <div className="border-t border-white/10 pt-3 space-y-2">
+            <div className="border-t border-white/10 pt-2.5 space-y-1.5">
                 <label className="block text-xs font-bold text-slate-300">
                     {goal ? 'Change goal' : 'Choose a goal'}
                     <select

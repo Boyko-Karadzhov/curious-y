@@ -17,14 +17,14 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 interface NavbarProps {
-    navigation?: React.ReactNode;
+    resources?: React.ReactNode;
     onOpenSettings: () => void;
     onOpenHistory: () => void;
     onOpenConcepts?: () => void;
     onGoHome?: () => void;
 }
 
-const iconAction = 'flex h-8 w-8 sm:h-9 sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-1.5 sm:px-2 lg:px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer';
+const iconAction = 'flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300';
 
 function usePwaInstall() {
     const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -81,7 +81,7 @@ function ProfileMenu({ fullName, email, avatarUrl, isDemoUser, showInstall, onIn
                 aria-label="Account menu"
                 aria-expanded={open}
                 onClick={() => setOpen(current => !current)}
-                className="flex h-8 sm:h-9 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-1 sm:px-1.5 hover:border-white/20 hover:bg-white/10 transition-colors cursor-pointer"
+                className="flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-1 hover:border-white/20 hover:bg-white/10 transition-colors cursor-pointer"
             >
                 {avatarUrl ? (
                     <img src={avatarUrl} alt={fullName} className="h-6 w-6 rounded-md object-cover border border-white/20" />
@@ -90,7 +90,7 @@ function ProfileMenu({ fullName, email, avatarUrl, isDemoUser, showInstall, onIn
                         <User className="h-3.5 w-3.5" />
                     </div>
                 )}
-                <ChevronDown className="hidden sm:block h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="hidden sm:block h-3 w-3 text-slate-400" />
             </button>
             {open && (
                 <>
@@ -139,7 +139,7 @@ function ProfileMenu({ fullName, email, avatarUrl, isDemoUser, showInstall, onIn
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-    navigation,
+    resources,
     onOpenSettings,
     onOpenHistory,
     onOpenConcepts,
@@ -153,38 +153,33 @@ export const Navbar: React.FC<NavbarProps> = ({
     const openInstall = () => (deferredPrompt ? void promptInstall() : setInstallModalOpen(true));
 
     return (
-        <header className="app-navbar relative z-30 border-b border-white/10">
-            <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 sm:gap-2 px-2 py-1.5 sm:px-6">
+        <header className="app-navbar relative z-30">
+            <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 px-2.5 py-1.5 sm:px-3.5">
                 <button
                     type="button"
                     onClick={onGoHome}
-                    className="flex shrink-0 items-center gap-2 text-left group cursor-pointer"
+                    className="order-1 flex shrink-0 items-center gap-1.5 text-left group cursor-pointer"
                     title="Return to home / choose topic"
                 >
-                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-amber-200/50 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-500 text-[#281a08] shadow-sm transition-transform group-hover:scale-105">
-                        <span className="text-xs sm:text-sm font-black tracking-wider">?Y</span>
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-200/50 bg-gradient-to-br from-amber-200 via-amber-400 to-orange-500 text-[#281a08] shadow-sm transition-transform group-hover:scale-105">
+                        <span className="text-xs font-black tracking-wider">?Y</span>
                     </div>
-                    <span className="hidden lg:inline font-display text-base font-black tracking-tight text-white group-hover:text-amber-200 transition-colors">
+                    <span className="md:hidden font-display text-sm font-black tracking-tight text-white group-hover:text-amber-200 transition-colors">
                         Curious-Y
                     </span>
                 </button>
 
-                {navigation}
-
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="order-2 md:order-3 flex shrink-0 items-center gap-1">
                     {onOpenConcepts && (
                         <button type="button" onClick={onOpenConcepts} aria-label="Knowledge" title="Knowledge graph" className={iconAction}>
                             <Network aria-hidden="true" className="h-4 w-4 text-sky-300" />
-                            <span className="hidden xl:inline">Knowledge</span>
                         </button>
                     )}
                     <button type="button" onClick={onOpenHistory} aria-label="History" title="View learning history and chats" className={iconAction}>
                         <History aria-hidden="true" className="h-4 w-4 text-indigo-300" />
-                        <span className="hidden xl:inline">History</span>
                     </button>
                     <button type="button" onClick={onOpenSettings} aria-label="Settings" title="Settings" className={iconAction}>
                         <SettingsIcon aria-hidden="true" className="h-4 w-4 text-slate-300" />
-                        <span className="hidden xl:inline">Settings</span>
                     </button>
                     {user && (
                         <ProfileMenu
@@ -198,6 +193,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                         />
                     )}
                 </div>
+
+                {resources && (
+                    <div className="order-3 md:order-2 w-full md:w-auto md:flex-1 min-w-0 border-t border-white/10 pt-1.5 md:border-t-0 md:pt-0">
+                        {resources}
+                    </div>
+                )}
             </div>
 
             <InstallAppModal

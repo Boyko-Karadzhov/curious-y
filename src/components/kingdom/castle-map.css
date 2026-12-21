@@ -1,4 +1,4 @@
-.castle-map { position: relative; isolation: isolate; width: 100%; aspect-ratio: 1000 / 760; min-height: 490px; overflow: hidden; background: #436951; }
+.castle-map { position: relative; isolation: isolate; width: 100%; aspect-ratio: 1000 / 760; min-height: 390px; overflow: hidden; background: #436951; }
 .castle-landscape { position: absolute; inset: 0; width: 100%; height: 100%; }
 .castle-map-caption { position: absolute; top: 2%; left: 0; width: 100%; text-align: center; color: #ecedca; font-size: 10px; letter-spacing: .24em; font-weight: 800; text-shadow: 0 1px 3px #203e30; }
 .castle-map-hint { position: absolute; bottom: 2%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 95%; padding: 6px 13px; border-radius: 20px; background: #203e30d9; color: #e6e6cb; font-size: 11px; }
@@ -25,11 +25,12 @@
 .castle-keep > div { width: 100%; height: auto; min-height: 100px; }
 .castle-keep > div > img { display: block; }
 .castle-keep .castle-plot-label { min-width: 80%; }
-.castle-detail-art { display: flex; justify-content: center; align-items: center; height: 130px; margin: -4px 0 10px; border-radius: 16px; background: radial-gradient(ellipse at center, #e0e7c7, #edf0e3 65%); }
-.castle-detail-art .castle-building-art { width: 140px; max-height: 120px; }
-.castle-detail-art > div { width: 140px; height: 120px; }
+.castle-detail-art { display: flex; justify-content: center; align-items: center; height: 96px; margin: -2px 0 8px; border-radius: 14px; background: radial-gradient(ellipse at center, #e0e7c7, #edf0e3 65%); }
+.castle-detail-art .castle-building-art { width: 108px; max-height: 90px; }
+.castle-detail-art > div { width: 108px; height: 90px; }
 @media (max-width: 639px) {
-  .castle-map { min-height: 485px; aspect-ratio: auto; }
+  .castle-map { min-height: 460px; aspect-ratio: auto; }
+  .castle-map-hint { bottom: 1%; padding: 4px 10px; font-size: 10px; }
   .castle-plot { width: 23%; padding-bottom: 44px; }
   .castle-plot-label { padding: 5px; max-width: 105px; }
   .castle-plot-label strong { font-size: 10px; }

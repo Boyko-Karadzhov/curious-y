@@ -40,16 +40,16 @@ export const Battlefield = memo(function Battlefield({ battle, running, header, 
 
     return (
         <div ref={container} className={`battle-view${expanded ? ' battle-view-expanded' : ''}`} role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined} aria-label={expanded ? 'Expanded battle' : undefined}>
-            <div className="battle-view-toolbar flex min-h-10 flex-wrap items-center justify-between gap-2 pb-2">
+            <div className="battle-view-toolbar flex min-h-8 flex-wrap items-center justify-between gap-2 pb-1.5">
                 {expanded
                     ? <span className="battle-rotate-hint mr-auto flex items-center gap-2 text-xs text-slate-200"><Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />Turn your phone for a wider view</span>
-                    : header && <div className="flex flex-wrap items-center gap-3">{header}</div>}
-                <button ref={toggle} type="button" onClick={() => expanded ? collapse() : void expand()} aria-expanded={expanded} className="ml-auto flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-slate-800/90 px-3 text-xs font-bold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+                    : header && <div className="flex flex-wrap items-center gap-2.5">{header}</div>}
+                <button ref={toggle} type="button" onClick={() => expanded ? collapse() : void expand()} aria-expanded={expanded} className="ml-auto flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-slate-800/90 px-2.5 text-xs font-bold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
                     {expanded ? <Minimize className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize className="h-3.5 w-3.5" aria-hidden="true" />}
                     {expanded ? 'Exit expanded view' : 'Expand battle'}
                 </button>
             </div>
-            <div className="battlefield relative isolate h-[440px] sm:h-[420px] overflow-hidden rounded-2xl border border-emerald-800/30 shadow-xl" role="group" aria-label="Battlefield" data-theme={theme.id}>
+            <div className="battlefield relative isolate h-[340px] sm:h-[350px] overflow-hidden rounded-2xl border border-emerald-800/30 shadow-xl" role="group" aria-label="Battlefield" data-theme={theme.id}>
                 <div className="absolute inset-0" role="img" aria-label={`Battlefield: ${battle.fighters.filter(f => f.side === 'player').length} allied units and ${battle.fighters.filter(f => f.side === 'enemy').length} enemies. Your castle ${Math.ceil(battle.playerHp)} HP, enemy castle ${Math.ceil(battle.enemyHp)} HP. Army: ${battle.config.slots.map(u => u ? UNITS.find(spec => spec.id === u.id)!.name : 'Empty').join(', ')}.${running ? ` ${Math.max(0, Math.ceil(battleSeconds(battle, battle.config.maxSeconds - battle.elapsed)))} seconds left.` : ''}`}>
                     <div className="battle-sky absolute inset-x-0 top-0 h-[65%]" />
                     <div className="battle-hills absolute inset-x-0 bottom-44 h-[50%]" />
