@@ -259,24 +259,49 @@
       "champion": "Champion",
       "slinger": "Slinger",
       "archer": "Archer",
-      "crossbowman": "Crossbowman",
       "ranger": "Ranger",
+      "crossbowman": "Crossbowman",
       "marksman": "Marksman",
       "hatchling": "Hatchling",
       "forager": "Forager",
+      "hive-guard": "Hive Guard",
       "stinger": "Stinger",
       "ravager": "Ravager",
-      "hive-guard": "Hive Guard",
-      "medic": "Medic",
       "herbalist": "Herbalist",
+      "medic": "Field Medic",
       "acolyte": "Acolyte",
       "priest": "Priest",
-      "high-priest": "High Priest",
-      "ballista": "Ballista",
+      "luminary": "Luminary",
+      "mangonel": "Mangonel",
       "catapult": "Catapult",
       "trebuchet": "Trebuchet",
       "bombard": "Bombard",
-      "great-bombard": "Great Bombard"
+      "siege-mortar": "Siege Mortar"
+    },
+    "tierBonuses": {
+      "melee": {
+        "armor": [0.04, 0.08, 0.12, 0.16, 0.2]
+      },
+      "ranged": {
+        "range": [18, 19, 20, 21, 23],
+        "pierceFromTier": 4,
+        "pierceEvery": 3,
+        "pierceRadius": 4,
+        "pierceTargets": 1
+      },
+      "swarm": {
+        "speed": [8, 8.5, 9, 9.5, 10],
+        "executeFromTier": 4,
+        "executeMultiplier": 1.35
+      },
+      "healer": {
+        "range": [14, 15, 16, 17, 19]
+      },
+      "siege": {
+        "range": [25, 26, 28, 30, 32],
+        "splashRadius": [4, 4.5, 5, 5.5, 6],
+        "splashFraction": [0.35, 0.38, 0.4, 0.43, 0.45]
+      }
     }
   },
   "doctrine": {
@@ -519,34 +544,30 @@
     "meanAnchors": [
       [
         2,
-        0.575812
+        0.9
       ],
       [
         5,
-        0.8
+        1.2
       ],
       [
         10,
-        1.1
-      ],
-      [
-        20,
         1.65
       ],
       [
-        35,
+        20,
         2.25
       ],
       [
-        50,
+        35,
         3
       ],
       [
-        65,
-        3.75
+        50,
+        3.7
       ],
       [
-        80,
+        70,
         4.45
       ],
       [

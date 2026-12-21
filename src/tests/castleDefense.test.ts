@@ -4,7 +4,7 @@ import { battleLoadoutChanged } from '../lib/kingdom/battleDebrief';
 
 function watchtowerArmy() {
     const state = newKingdom();
-    const units: UnitId[] = ['militia', 'militia', 'slinger', 'hatchling', 'ballista'];
+    const units: UnitId[] = ['militia', 'militia', 'slinger', 'hatchling', 'mangonel'];
     state.castle = 2;
     state.buildings.barracks = 1;
     state.buildings.watchtower = 1;

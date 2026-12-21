@@ -62,16 +62,23 @@ describe('Five class progression and combat', () => {
                 const u=ladder[i];
                 expect(u.tier).toBe(i+1);
                 expect(u.starter).toBe(i===0);
-                expect(u.ability).toEqual(ladder[0].ability); expect(u.tags).toEqual(ladder[0].tags);
-                expect(u.spawnInterval).toBe(ladder[0].spawnInterval); expect(u.range).toBe(ladder[0].range); expect(u.speed).toBe(ladder[0].speed);
+                expect(u.tags).toEqual(ladder[0].tags);
+                expect(u.spawnInterval).toBe(ladder[0].spawnInterval);
                 if(i) {
                     expect(u.hp).toBe(ladder[i-1].hp*3); expect(u.damage).toBeCloseTo(ladder[i-1].damage*3); expect(u.healing).toBe(ladder[i-1].healing*3);
+                    expect(u.armor).toBeGreaterThanOrEqual(ladder[i-1].armor); expect(u.range).toBeGreaterThanOrEqual(ladder[i-1].range); expect(u.speed).toBeGreaterThanOrEqual(ladder[i-1].speed);
                 }
             }
         }
 
         expect(UNITS.find(u=>u.id==='swordsman')!.tier).toBe(3);
         expect(UNITS.find(u=>u.id==='archer')!.tier).toBe(2);
+        expect(UNITS.find(u=>u.id==='crossbowman')!.ability.family).toBe('pierce');
+        expect(UNITS.find(u=>u.id==='stinger')!.ability.family).toBe('execute');
+        expect(UNITS.find(u=>u.id==='mangonel')!.tier).toBe(1);
+        expect(UNITS.find(u=>u.id==='siege-mortar')!.tier).toBe(5);
+        expect(UNITS.find(u=>u.id==='herbalist')!.tier).toBe(1);
+        expect(UNITS.find(u=>u.id==='luminary')!.tier).toBe(5);
         expect(UNITS.filter(u=>u.unitClass==='healer').every(u=>u.unitClass==='healer'&&u.damage===0)).toBe(true);
     });
     it('applies identical class bonuses and penalties for every attacker/defender tier in actual hits', () => {
@@ -185,8 +192,8 @@ describe('Five class progression and combat', () => {
         const healers=UNITS.filter(u=>u.unitClass==='healer');
         for(let i=0;i<healers.length;i++){
             const u=unitStats(healers[i].id,5);
-            expect(u.healPerSecond).toBeCloseTo(unitStats('medic',5).healPerSecond!*3**i);
-            expect(u.healBudget).toBeCloseTo(unitStats('medic',5).healBudget!*3**i);
+            expect(u.healPerSecond).toBeCloseTo(unitStats('herbalist',5).healPerSecond!*3**i);
+            expect(u.healBudget).toBeCloseTo(unitStats('herbalist',5).healBudget!*3**i);
             const a={
                     ...fighter(healers[i].id,1),
                     healingLeft:.5
@@ -213,8 +220,8 @@ describe('Five class progression and combat', () => {
         }
     });
     it('splashes every enemy in radius and applies the unit penalty to secondary hits', () => {
-        const a=fighter('ballista',1);
-        expect(Object.keys(unitDefinition('ballista').ability).sort()).toEqual(['description','family','interval']);
+        const a=fighter('mangonel',1);
+        expect(Object.keys(unitDefinition('mangonel').ability).sort()).toEqual(['description','family','interval']);
         expect(a.splash).toEqual({
             radius: 4,
             fraction: .35

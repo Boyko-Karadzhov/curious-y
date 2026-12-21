@@ -466,9 +466,9 @@ describe('Battle renderer scheduling', () => {
                 },
                 {
                     ...template,
-                    ...unitStats('ballista',1),
+                    ...unitStats('mangonel',1),
                     id: 2,
-                    kind: 'ballista' as const,
+                    kind: 'mangonel' as const,
                     x: 30,
                     range: 25
                 },

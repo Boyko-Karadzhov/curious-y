@@ -19,7 +19,7 @@ export interface UnitProgress {
     equipment: {
         weapon: null;
         armor: null;
-        charm: null
+        charm: null;
     };
 }
 export const initialUnitProgress = (): UnitProgress => ({
@@ -34,38 +34,38 @@ export const initialUnitProgress = (): UnitProgress => ({
 
 export type UnitClass = 'melee' | 'ranged' | 'swarm' | 'healer' | 'siege';
 export interface SplashAttack {
-  radius: number;
-  fraction: number;
+    radius: number;
+    fraction: number;
 }
 interface UnitIdentity {
-  id: UnitId;
-  name: string;
-  unitClass: UnitClass;
-  tier: number;
-  role: string;
-  tags: readonly string[];
-  traits: readonly string[];
-  badge: string;
-  color: string;
-  starter: boolean;
+    id: UnitId;
+    name: string;
+    unitClass: UnitClass;
+    tier: number;
+    role: string;
+    tags: readonly string[];
+    traits: readonly string[];
+    badge: string;
+    color: string;
+    starter: boolean;
 }
 interface UnitStats {
-  hp: number;
-  damage: number;
-  splash: SplashAttack | null;
-  healing: number;
-  armor: number;
-  range: number;
-  speed: number;
-  spawnInterval: number;
-  castleMultiplier: number;
+    hp: number;
+    damage: number;
+    splash: SplashAttack | null;
+    healing: number;
+    armor: number;
+    range: number;
+    speed: number;
+    spawnInterval: number;
+    castleMultiplier: number;
 }
 interface UnitEquipmentAndAbility {
-  ability: AbilityDefinition;
-  equipmentSlots: readonly {
-      id: 'weapon' | 'armor' | 'artifact';
-      accepts: readonly string[]
-  }[];
+    ability: AbilityDefinition;
+    equipmentSlots: readonly {
+        id: 'weapon' | 'armor' | 'artifact';
+        accepts: readonly string[];
+    }[];
 }
 export type UnitDefinition = UnitIdentity & UnitStats & UnitEquipmentAndAbility;
 
@@ -75,29 +75,30 @@ export const UNIT_CLASSES = [
     {
         id: 'melee',
         name: 'Melee',
-        description: `+${Math.round((CLASS_MATCHUPS.melee.swarm - 1) * 100)}% damage to swarm; ${Math.round((CLASS_MATCHUPS.melee.ranged - 1) * 100)}% to ranged.`
+        description: `+${Math.round((CLASS_MATCHUPS.melee.swarm - 1) * 100)}% damage to swarm; ${Math.round((CLASS_MATCHUPS.melee.ranged - 1) * 100)}% to ranged. Higher tiers gain heavier armor.`
     },
     {
         id: 'ranged',
         name: 'Ranged',
-        description: `+${Math.round((CLASS_MATCHUPS.ranged.melee - 1) * 100)}% damage to melee; ${Math.round((CLASS_MATCHUPS.ranged.swarm - 1) * 100)}% to swarm.`
+        description: `+${Math.round((CLASS_MATCHUPS.ranged.melee - 1) * 100)}% damage to melee; ${Math.round((CLASS_MATCHUPS.ranged.swarm - 1) * 100)}% to swarm. Higher tiers gain reach and piercing bolts.`
     },
     {
         id: 'swarm',
         name: 'Swarm',
-        description: `${balance.battle.swarmSize} creatures per deployment. Strong against single targets; vulnerable to siege splash.`
+        description: `${balance.battle.swarmSize} creatures per deployment. Faster at higher tiers; Tier 4–5 execute wounded foes.`
     },
     {
         id: 'healer',
         name: 'Healer',
-        description: 'Heals allies. Cannot attack, heal other healers or heal Keeps.'
+        description: 'Heals allies with longer reach at higher tiers. Cannot attack, heal other healers or heal Keeps.'
     },
     {
         id: 'siege',
         name: 'Siege',
-        description: `${balance.unit.profiles.siege.castleMultiplier}× Keep damage; ${Math.round((CLASS_MATCHUPS.siege.melee - 1) * 100)}% damage to all unit classes. Splash hits every enemy within radius ${balance.unit.profiles.siege.splash.radius}.`
+        description: `${balance.unit.profiles.siege.castleMultiplier}× Keep damage; ${Math.round((CLASS_MATCHUPS.siege.melee - 1) * 100)}% damage to all unit classes. Higher tiers bombard farther with wider blast splash.`
     },
 ] as const;
+
 const equipmentSlots: UnitDefinition['equipmentSlots'] = [
     {
         id: 'weapon',
@@ -110,62 +111,120 @@ const equipmentSlots: UnitDefinition['equipmentSlots'] = [
         accepts: ['artifact']
     },
 ];
+
 const profileDetails = {
     melee: {
-        tags: ['melee','heavy','armored','attacker','mobile'],
+        tags: ['melee', 'heavy', 'armored', 'attacker', 'mobile'],
         color: '#93c5fd',
         abilityDescription: `Melee: +${Math.round((CLASS_MATCHUPS.melee.swarm - 1) * 100)}% damage to swarm; ${Math.round((CLASS_MATCHUPS.melee.ranged - 1) * 100)}% to ranged.`
     },
     ranged: {
-        tags: ['ranged','attacker','mobile'],
+        tags: ['ranged', 'attacker', 'mobile'],
         color: '#86efac',
         abilityDescription: `Volley: +${Math.round((CLASS_MATCHUPS.ranged.melee - 1) * 100)}% damage to melee; ${Math.round((CLASS_MATCHUPS.ranged.swarm - 1) * 100)}% to swarm.`
     },
     swarm: {
-        tags: ['swarm','attacker','mobile'],
+        tags: ['swarm', 'attacker', 'mobile'],
         color: '#facc15',
         abilityDescription: `Brood: ${balance.battle.swarmSize} small creatures per deployment, sharing one capacity point. Overwhelms single targets; vulnerable to splash.`
     },
     healer: {
-        tags: ['healer','support','mobile'],
+        tags: ['healer', 'support', 'mobile'],
         color: '#6ee7b7',
         abilityDescription: 'Mend: heals one injured ally with a finite lifetime budget. Cannot attack, resurrect, heal other healers or heal Keeps.'
     },
     siege: {
-        tags: ['siege','heavy','attacker'],
+        tags: ['siege', 'heavy', 'attacker'],
         color: '#fdba74',
-        abilityDescription: `Siege: ${balance.unit.profiles.siege.castleMultiplier}× Keep damage; ${Math.round((CLASS_MATCHUPS.siege.melee - 1) * 100)}% damage to all unit classes. ${balance.unit.profiles.siege.splash.fraction * 100}% splash to every enemy within radius ${balance.unit.profiles.siege.splash.radius}.`
+        abilityDescription: `Siege: ${balance.unit.profiles.siege.castleMultiplier}× Keep damage; ${Math.round((CLASS_MATCHUPS.siege.melee - 1) * 100)}% damage to all unit classes.`
     }
 } as const;
+
 const ladders: Record<UnitClass, readonly [UnitId, string][]> = {
-    melee: [['militia','MI'],['spearman','SP'],['swordsman','SW'],['royal-guard','RG'],['champion','CH']],
-    ranged: [['slinger','SL'],['archer','AR'],['crossbowman','CB'],['ranger','RA'],['marksman','MK']],
-    swarm: [['hatchling','HA'],['forager','FO'],['stinger','ST'],['ravager','RV'],['hive-guard','HG']],
-    healer: [['medic','ME'],['herbalist','HE'],['acolyte','AC'],['priest','PR'],['high-priest','HP']],
-    siege: [['ballista','BA'],['catapult','CA'],['trebuchet','TR'],['bombard','BO'],['great-bombard','GB']],
+    melee: [['militia', 'MI'], ['spearman', 'SP'], ['swordsman', 'SW'], ['royal-guard', 'RG'], ['champion', 'CH']],
+    ranged: [['slinger', 'SL'], ['archer', 'AR'], ['ranger', 'RA'], ['crossbowman', 'CB'], ['marksman', 'MK']],
+    swarm: [['hatchling', 'HA'], ['forager', 'FO'], ['hive-guard', 'HG'], ['stinger', 'ST'], ['ravager', 'RV']],
+    healer: [['herbalist', 'HE'], ['medic', 'ME'], ['acolyte', 'AC'], ['priest', 'PR'], ['luminary', 'LU']],
+    siege: [['mangonel', 'MN'], ['catapult', 'CA'], ['trebuchet', 'TR'], ['bombard', 'BO'], ['siege-mortar', 'SM']],
 };
+
+function tierAbility(unitClass: UnitClass, tier: number, baseAbility: {
+    family: string;
+    interval: number;
+}, baseDescription: string, splash: SplashAttack | null): AbilityDefinition {
+    const bonuses = balance.unit.tierBonuses;
+    if (unitClass === 'ranged' && tier >= bonuses.ranged.pierceFromTier) {
+        return {
+            family: 'pierce',
+            interval: baseAbility.interval,
+            every: bonuses.ranged.pierceEvery,
+            radius: bonuses.ranged.pierceRadius,
+            targets: bonuses.ranged.pierceTargets,
+            description: `${baseDescription} Piercing bolt: every ${bonuses.ranged.pierceEvery}rd shot ignores armor and pierces ${bonuses.ranged.pierceTargets} enemy behind.`
+        };
+    }
+
+    if (unitClass === 'swarm' && tier >= bonuses.swarm.executeFromTier) {
+        return {
+            family: 'execute',
+            interval: baseAbility.interval,
+            multiplier: bonuses.swarm.executeMultiplier,
+            description: `${baseDescription} Predator finish: +${Math.round((bonuses.swarm.executeMultiplier - 1) * 100)}% damage against wounded foes below half HP.`
+        };
+    }
+
+    const description = unitClass === 'siege' && splash
+        ? `${baseDescription} ${Math.round(splash.fraction * 100)}% splash to every enemy within radius ${splash.radius}.`
+        : baseDescription;
+    return {
+        ...baseAbility,
+        description
+    } as AbilityDefinition;
+}
+
+function tierModifiers(unitClass: UnitClass, index: number) {
+    const p = balance.unit.profiles[unitClass];
+    const b = balance.unit.tierBonuses;
+    const armor = unitClass === 'melee' ? b.melee.armor[index] : p.armor;
+    const range = unitClass === 'ranged' ? b.ranged.range[index]
+        : unitClass === 'healer' ? b.healer.range[index]
+            : unitClass === 'siege' ? b.siege.range[index] : p.range;
+    const speed = unitClass === 'swarm' ? b.swarm.speed[index] : p.speed;
+    const splash: SplashAttack | null = unitClass === 'siege' ? {
+        radius: b.siege.splashRadius[index],
+        fraction: b.siege.splashFraction[index]
+    } : p.splash;
+    return {
+        armor,
+        range,
+        speed,
+        splash
+    };
+}
+
 export const UNITS: readonly UnitDefinition[] = UNIT_CLASSES.flatMap(c => ladders[c.id].map(([id, badge], index) => {
-    const tier = index + 1, power = balance.unit.tierMultiplier ** index, p = balance.unit.profiles[c.id];
+    const tier = index + 1;
+    const power = balance.unit.tierMultiplier ** index;
+    const p = balance.unit.profiles[c.id];
     const { abilityDescription, ...details } = profileDetails[c.id];
+    const mods = tierModifiers(c.id, index);
     return {
         ...p,
         ...details,
-        ability: {
-            ...p.ability,
-            description: abilityDescription
-        } as AbilityDefinition,
+        ...mods,
+        ability: tierAbility(c.id, tier, p.ability, abilityDescription, mods.splash),
         id,
         name: balance.unit.names[id],
         badge,
-        unitClass:c.id,
+        unitClass: c.id,
         tier,
-        hp:p.hp * power,
-        damage:p.damage * power,
-        healing:p.healing * power,
-        role:'Tier ' + tier + ' ' + c.name.toLowerCase(),
-        traits:[c.description],
+        hp: p.hp * power,
+        damage: p.damage * power,
+        healing: p.healing * power,
+        role: 'Tier ' + tier + ' ' + c.name.toLowerCase(),
+        traits: [c.description],
         equipmentSlots,
-        starter:index === 0
+        starter: index === 0
     };
 }));
 export const unitDefinition = (id: UnitId) => UNITS.find(u => u.id === id)!;

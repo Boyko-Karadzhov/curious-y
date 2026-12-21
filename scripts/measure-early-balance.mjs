@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { game as g } from './load-game.mjs';
 
-const types = ['militia', 'slinger', 'hatchling', 'medic', 'ballista'];
+const types = ['militia', 'slinger', 'hatchling', 'herbalist', 'mangonel'];
 export function earlyArmy(ids, level = 1) {
   const s = g.newKingdom();
   s.buildings.barracks = 1;
@@ -63,7 +63,7 @@ if (process.argv[1]?.endsWith('measure-early-balance.mjs')) {
     coverage.push({ label, wins: battles.filter(b => b.outcome === 'victory').length, rosters: battles.length });
   }
   const examples = [];
-  for (const ids of [['militia'], types.slice(0, 3), types, ['militia', 'slinger', 'slinger', 'hatchling', 'ballista']]) {
+  for (const ids of [['militia'], types.slice(0, 3), types, ['militia', 'slinger', 'slinger', 'hatchling', 'mangonel']]) {
     for (const stage of [1, 2, 5, 10, 11, 19]) for (const rules of [13, g.CURRENT_RULES]) {
       examples.push({ rules, ...measureEarly(ids, stage, { rules, peak: true }) });
     }

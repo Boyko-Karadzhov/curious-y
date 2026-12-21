@@ -116,17 +116,18 @@ describe('Equipment preserves recruited unit identity',()=>{
                 const painted=contexts.get(frame)!;
                 expect(painted.drawImage).toHaveBeenCalledTimes(1);
                 expect(painted.drawImage.mock.calls[0]).toEqual([
-                    expect.objectContaining({src:'/assets/units/spearman-v1/atlas.png'}),
+                    expect.objectContaining({src:'/assets/units/spearman-v2/atlas.png'}),
                     index%4*256,Math.floor(index/4)*256,256,256,0,0,256,256,
                 ]);
-                // Armor is visibly applied, but clipped over the original pose. Native
-                // proportions and foot anchor must stay identical to an unequipped Scout.
-                expect(painted.fillRect).toHaveBeenCalledOnce();expect(painted.clip).toHaveBeenCalledOnce();
-                [x,y,w,h].forEach((value,i)=>expect(value).toBeCloseTo([-128*76/91,-232*76/91,256*76/91,256*76/91][i]));
+                // Armor is visibly applied via tier sheen directly over the v2 sprite.
+                // Native proportions and foot anchor stay identical to an unequipped Spearman.
+                expect(painted.fillRect).toHaveBeenCalledOnce();
+                const ih=unitArt('spearman').idleHeight;
+                [x,y,w,h].forEach((value,i)=>expect(value).toBeCloseTo([-128*76/ih,-232*76/ih,256*76/ih,256*76/ih][i]));
             }
         }
 
-        expect(new Set(requested)).toEqual(new Set(['/assets/units/spearman-v1/atlas.png']));
+        expect(new Set(requested)).toEqual(new Set(['/assets/units/spearman-v2/atlas.png']));
     });
 
     it('never reuses an equipped frame between different bodies in the same class',async()=>{
@@ -145,7 +146,7 @@ describe('Equipment preserves recruited unit identity',()=>{
 
         const frames=screen.drawImage.mock.calls.map(call=>call[0]);
         expect(frames[0]).not.toBe(frames[1]);expect(frames[0]).toBe(frames[2]);
-        expect(contexts.get(frames[1])!.drawImage.mock.calls[0][0].src).toBe('/assets/units/slinger-v1/atlas.png');
+        expect(contexts.get(frames[1])!.drawImage.mock.calls[0][0].src).toBe('/assets/units/slinger-v2/atlas.png');
     });
 
     it('covers the whole roster, including weapon-only loadouts, without another identity as fallback',async()=>{
@@ -190,7 +191,7 @@ describe('Equipment preserves recruited unit identity',()=>{
     });
 
     it('leaves the original renderer in charge when a unit atlas fails to load',async()=>{
-        fail='/assets/units/spearman-v1/atlas.png';
+        fail='/assets/units/spearman-v2/atlas.png';
         const {loadEquipmentArtwork,drawEquippedUnit}=await import('../lib/kingdom/equipmentArt');
         const equipment={
             weapon:5,

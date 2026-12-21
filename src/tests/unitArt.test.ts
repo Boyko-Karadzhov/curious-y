@@ -33,7 +33,7 @@ describe('Generated unit artwork', () => {
     it('uses the approved portrait for every unit', () => {
         render(createElement(UnitPortrait, { id: 'swordsman' }));
         expect(screen.getByRole('presentation')).toHaveAttribute('src', unitArt('swordsman').portrait);
-        expect(unitArt('archer').portrait).toBe('/assets/units/archer-v1/portrait.png');
+        expect(unitArt('archer').portrait).toBe('/assets/units/archer-v2/portrait.png');
     });
     it('resolves every new roster identity to a complete RGBA atlas and portrait', () => {
         expect(UNITS).toHaveLength(25);

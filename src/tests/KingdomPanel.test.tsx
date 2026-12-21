@@ -93,7 +93,7 @@ describe('Battle controls', () => {
         }),
         {
             type: 'army',
-            slots: ['militia', 'slinger', 'hatchling', 'ballista', null]
+            slots: ['militia', 'slinger', 'hatchling', 'mangonel', null]
         });
         const command = vi.fn(async () => true);
         const props = {
@@ -103,17 +103,17 @@ describe('Battle controls', () => {
         };
         const view = render(<BattlePanel {...props} state={state} />);
         fireEvent.click(screen.getByRole('button', { name: 'Army slot 5: Empty' }));
-        fireEvent.click(within(screen.getByRole('group', { name: 'Available units' })).getByRole('button', { name: /^Medic · L/ }));
+        fireEvent.click(within(screen.getByRole('group', { name: 'Available units' })).getByRole('button', { name: /^Herbalist · L/ }));
         const action = {
             type: 'army',
-            slots: ['militia', 'slinger', 'hatchling', 'ballista', 'medic']
+            slots: ['militia', 'slinger', 'hatchling', 'mangonel', 'herbalist']
         } as const;
         await waitFor(() => expect(command).toHaveBeenCalledWith(action));
         view.rerender(<BattlePanel {...props} state={applyAction(state, {
             type: 'army',
             slots: [...action.slots]
         })} />);
-        expect(screen.getByRole('button', { name: 'Army slot 5: Medic' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Army slot 5: Herbalist' })).toBeInTheDocument();
     });
 
     it('shows the knowledge/economy branches, real specialties, goals and frozen paid Gold', () => {
@@ -230,12 +230,12 @@ describe('Battle controls', () => {
             onLearn: vi.fn()
         };
         const view = render(<BattlePanel {...props} state={state} />);
-        expect(screen.getByRole('status')).toHaveTextContent('Slinger, Hatchling, Medic, Ballista available. Click empty square 2');
+        expect(screen.getByRole('status')).toHaveTextContent('Slinger, Hatchling, Herbalist, Mangonel available. Click empty square 2');
         expect(command).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: 'Army slot 2: Empty' }));
         const choices = within(screen.getByRole('group', { name: 'Available units' }));
         expect(choices.getAllByRole('button')).toHaveLength(5);
-        expect(choices.getByRole('button', { name: /^Slinger · L/ }).querySelector('img')).toHaveAttribute('src', '/assets/units/slinger-v1/portrait.png');
+        expect(choices.getByRole('button', { name: /^Slinger · L/ }).querySelector('img')).toHaveAttribute('src', '/assets/units/slinger-v2/portrait.png');
         const assigned = choices.getByRole('button', { name: /^Militia .*assigned/ });
         expect(assigned).toBeDisabled();
         expect(assigned).toHaveClass('disabled:grayscale');
@@ -252,7 +252,7 @@ describe('Battle controls', () => {
             ...state,
             armySlots: ['militia', 'slinger', null, null, null]
         }} />);
-        expect(screen.getByRole('status')).toHaveTextContent('Hatchling, Medic, Ballista available. Click empty square 3');
+        expect(screen.getByRole('status')).toHaveTextContent('Hatchling, Herbalist, Mangonel available. Click empty square 3');
         expect(screen.getByRole('region', { name: 'Army slot 2 details' })).toHaveTextContent('32 HP');
         fireEvent.click(screen.getByRole('button', { name: /^Slinger · L/ }));
         expect(command).toHaveBeenCalledTimes(1);
@@ -321,7 +321,7 @@ describe('Battle controls', () => {
         const field = screen.getByRole('group', { name: 'Battlefield' });
         expect(within(field).getByRole('group', { name: /Militia: 0 on field/ })).toBeInTheDocument();
         expect(within(field).getByRole('progressbar', { name: 'Militia spawn progress' })).toHaveAttribute('aria-valuenow', '50');
-        expect(within(field).getByRole('group', { name: 'Unit spawns' }).querySelector('img')).toHaveAttribute('src', '/assets/units/militia-v1/portrait.png');
+        expect(within(field).getByRole('group', { name: 'Unit spawns' }).querySelector('img')).toHaveAttribute('src', '/assets/units/militia-v2/portrait.png');
         expect(within(field).getByLabelText('Slot 2: Empty')).toBeInTheDocument();
         expect(within(field).getByRole('button', { name: 'Retreat' })).toBeInTheDocument();
         expect(screen.queryByText('Automatic battle')).not.toBeInTheDocument();

@@ -38,7 +38,7 @@ describe('Unified recruitment and independent copies',()=>{
     it('uses separate server class and tier draws and keeps duplicates after the guaranteed first pack',()=>{
         let s=rich();s.buildings.barracks=1;s=pack(s,1);s=pack(s,2);
         expect(Object.keys(s.units)).toHaveLength(6);expect(s.units['pack-1-0'].investedXP).toBe(0);expect(total(s)).toBe(60);
-        s=pack(s,3,[.5,.5,.5,.6,.8,.4]);expect(s.lastResult!.recruits.map(r=>r.unitId)).toEqual(['medic','ballista','hatchling']);
+        s=pack(s,3,[.5,.5,.5,.6,.8,.4]);expect(s.lastResult!.recruits.map(r=>r.unitId)).toEqual(['herbalist','mangonel','hatchling']);
         expect(parseKingdom(JSON.stringify(s))).toEqual(s);
         expect(()=>pack(s,4,[.5,.5,.5])).toThrow(/random/);
         expect(()=>pack(s,4,[.5,.5,.5,1,0,0])).toThrow(/draw/);
@@ -147,7 +147,7 @@ describe('Unified recruitment and independent copies',()=>{
             prior=row;
         }
 
-        expect(recruitmentOdds(2)[0]).toBeCloseTo(.98,6);expect(recruitmentOdds(50)[2]).toBeCloseTo(.73348,5);expect(recruitmentOdds(100)[4]).toBeCloseTo(.95221,5);
+        expect(recruitmentOdds(2)[0]).toBeCloseTo(.908789,5);expect(recruitmentOdds(35)[2]).toBeCloseTo(.73348,5);expect(recruitmentOdds(100)[4]).toBeCloseTo(.95221,5);
         const row=recruitmentOdds(50);let sum=0;for(let tier=5;tier>=1;tier--){
             expect(unitDefinition(rollRecruit('melee',50,sum+row[tier-1]/2)).tier).toBe(tier);sum+=row[tier-1];
         }
@@ -165,7 +165,7 @@ describe('Unified recruitment and independent copies',()=>{
             result.push(hits);
         }
 
-        expect(result).toEqual([[12,21,37],[108,155,189],[314,375,414],[526,578,615]]);
+        expect(result).toEqual([[11,13,19],[51,79,101],[183,229,266],[377,431,472]]);
     });
 });
 describe('Recruitment persistence',()=>{

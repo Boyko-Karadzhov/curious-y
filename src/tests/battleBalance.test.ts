@@ -53,7 +53,7 @@ function twoPackResults(units: UnitId[]) {
 
 describe('Battle balance and learning progression', () => {
     it('doubles first and recurring player spawns for every tier and class, preserving enemy cadence', () => {
-        const state = army(3, 1, ['militia', 'slinger', 'hatchling', 'medic', 'ballista']);
+        const state = army(3, 1, ['militia', 'slinger', 'hatchling', 'herbalist', 'mangonel']);
         for (const unit of UNITS) {
             const previous = unitStats(unit.id, 1, 13);
             expect(unitStats(unit.id, 1)).toEqual({

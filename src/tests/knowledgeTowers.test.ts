@@ -92,14 +92,14 @@ describe('Knowledge Towers', () => {
 
     it('applies every domain to actual stats with additive damage', () => {
         const all = emptyTowers(); TOWERS.forEach(t => all.points[t.key] = 15 * TOWER_SCALE);
-        const base = unitStats('ballista', 5), siege = applyTowerModifiers(base, all);
+        const base = unitStats('mangonel', 5), siege = applyTowerModifiers(base, all);
         expect(siege.damage).toBeCloseTo(base.damage * (1 + .3 + .4 + .25));
         expect(siege.castleMultiplier).toBe(4.5); expect(siege.armor).toBe(.1);
         expect(siege.splash?.fraction).toBe(.5); expect(siege.range).toBe(base.range);
         expect(siege.spawnInterval).toBeCloseTo(base.spawnInterval / 1.25, 5); expect(siege.speed).toBe(base.speed);
         const s = ready(); s.towers = all;
         expect(createBattle(s).config.slots[0]!.hp).toBeCloseTo(unitStats('militia', 1).hp * 1.3);
-        const healer = applyTowerModifiers(unitStats('medic', 5), all);
+        const healer = applyTowerModifiers(unitStats('herbalist', 5), all);
         expect(healer.healBudget).toBeCloseTo(24 * 1.4); expect(healer.healPerSecond).toBeCloseTo(3 * 1.4); expect(healer.damage).toBe(0);
         expect(healer.speed).toBeCloseTo(2 * 1.25);
         for (const u of UNITS) {

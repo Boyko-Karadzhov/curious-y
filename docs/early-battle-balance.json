@@ -1,5 +1,5 @@
 {
-  "rules": 14,
+  "rules": 16,
   "assumptions": "Keep 1, tier 1 level 1 unless listed, Balanced, no Forge/Library/Towers. Exhaustive legal five-slot class multisets after two packs, in canonical class order; counts are roster coverage, not win probabilities. Sweep uses rules 13 with doubled player recruitment and absolute enemy HP/damage/healing multipliers; enemy cadence is unchanged. Current examples use unmodified live configuration. Prior examples reconstruct rules-13 unit profiles. Progression reuses each roster without spending rewards; individual examples may skip ahead to the listed stage.",
   "sweep": [
     {
@@ -82,17 +82,17 @@
     },
     {
       "label": "current level 1",
-      "wins": 5,
+      "wins": 68,
       "rosters": 75
     },
     {
       "label": "current level 2",
-      "wins": 26,
+      "wins": 70,
       "rosters": 75
     },
     {
       "label": "current level 3",
-      "wins": 37,
+      "wins": 73,
       "rosters": 75
     }
   ],
@@ -111,7 +111,7 @@
       "peakFighters": 8
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 1,
       "units": [
         "militia"
@@ -137,17 +137,17 @@
       "peakFighters": 9
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 2,
       "units": [
         "militia"
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 12.95,
+      "seconds": 17.85,
       "playerHp": 0,
       "enemyHp": 160,
-      "peakFighters": 6
+      "peakFighters": 7
     },
     {
       "rules": 13,
@@ -163,17 +163,17 @@
       "peakFighters": 17
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 5,
       "units": [
         "militia"
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 12.55,
+      "seconds": 15.8,
       "playerHp": 0,
       "enemyHp": 220,
-      "peakFighters": 14
+      "peakFighters": 15
     },
     {
       "rules": 13,
@@ -189,17 +189,17 @@
       "peakFighters": 20
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 10,
       "units": [
         "militia"
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 12.05,
+      "seconds": 15,
       "playerHp": 0,
       "enemyHp": 320,
-      "peakFighters": 15
+      "peakFighters": 18
     },
     {
       "rules": 13,
@@ -215,7 +215,7 @@
       "peakFighters": 7
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 11,
       "units": [
         "militia"
@@ -235,13 +235,13 @@
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 14.85,
+      "seconds": 14.3,
       "playerHp": 0,
       "enemyHp": 900,
-      "peakFighters": 10
+      "peakFighters": 9
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 19,
       "units": [
         "militia"
@@ -269,7 +269,7 @@
       "peakFighters": 26
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 1,
       "units": [
         "militia",
@@ -299,7 +299,7 @@
       "peakFighters": 29
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 2,
       "units": [
         "militia",
@@ -308,7 +308,7 @@
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 16.65,
+      "seconds": 62.95,
       "playerHp": 0,
       "enemyHp": 160,
       "peakFighters": 12
@@ -329,7 +329,7 @@
       "peakFighters": 29
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 5,
       "units": [
         "militia",
@@ -338,7 +338,7 @@
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 14.1,
+      "seconds": 30.95,
       "playerHp": 0,
       "enemyHp": 220,
       "peakFighters": 18
@@ -359,7 +359,7 @@
       "peakFighters": 30
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 10,
       "units": [
         "militia",
@@ -368,10 +368,10 @@
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 13.3,
+      "seconds": 20.55,
       "playerHp": 0,
       "enemyHp": 320,
-      "peakFighters": 19
+      "peakFighters": 20
     },
     {
       "rules": 13,
@@ -383,13 +383,13 @@
       ],
       "level": 1,
       "outcome": "victory",
-      "seconds": 26,
+      "seconds": 26.4,
       "playerHp": 240,
       "enemyHp": 0,
       "peakFighters": 31
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 11,
       "units": [
         "militia",
@@ -413,13 +413,13 @@
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 21.1,
+      "seconds": 20.5,
       "playerHp": 0,
       "enemyHp": 900,
       "peakFighters": 16
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 19,
       "units": [
         "militia",
@@ -440,8 +440,8 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -451,14 +451,14 @@
       "peakFighters": 30
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 1,
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -474,8 +474,8 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -485,21 +485,21 @@
       "peakFighters": 35
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 2,
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
-      "outcome": "defeat",
-      "seconds": 17.85,
-      "playerHp": 0,
-      "enemyHp": 160,
-      "peakFighters": 12
+      "outcome": "victory",
+      "seconds": 31.95,
+      "playerHp": 240,
+      "enemyHp": 0,
+      "peakFighters": 20
     },
     {
       "rules": 13,
@@ -508,8 +508,8 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -519,20 +519,20 @@
       "peakFighters": 36
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 5,
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
-      "outcome": "defeat",
-      "seconds": 15.75,
-      "playerHp": 0,
-      "enemyHp": 220,
+      "outcome": "victory",
+      "seconds": 36.75,
+      "playerHp": 240,
+      "enemyHp": 0,
       "peakFighters": 21
     },
     {
@@ -542,8 +542,8 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -553,21 +553,21 @@
       "peakFighters": 36
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 10,
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 13.9,
+      "seconds": 50.1,
       "playerHp": 0,
       "enemyHp": 320,
-      "peakFighters": 19
+      "peakFighters": 26
     },
     {
       "rules": 13,
@@ -576,25 +576,25 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
-      "seconds": 24.15,
+      "seconds": 24.35,
       "playerHp": 240,
       "enemyHp": 0,
-      "peakFighters": 39
+      "peakFighters": 36
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 11,
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
@@ -610,25 +610,25 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 27.7,
+      "seconds": 24.55,
       "playerHp": 0,
       "enemyHp": 900,
       "peakFighters": 21
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 19,
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
@@ -645,7 +645,7 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -655,14 +655,14 @@
       "peakFighters": 32
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 1,
       "units": [
         "militia",
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -679,7 +679,7 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -689,21 +689,21 @@
       "peakFighters": 31
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 2,
       "units": [
         "militia",
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
-      "outcome": "defeat",
-      "seconds": 25.5,
-      "playerHp": 0,
-      "enemyHp": 160,
-      "peakFighters": 12
+      "outcome": "victory",
+      "seconds": 22.75,
+      "playerHp": 240,
+      "enemyHp": 0,
+      "peakFighters": 21
     },
     {
       "rules": 13,
@@ -713,7 +713,7 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -723,21 +723,21 @@
       "peakFighters": 37
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 5,
       "units": [
         "militia",
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
-      "outcome": "defeat",
-      "seconds": 18.65,
-      "playerHp": 0,
-      "enemyHp": 220,
-      "peakFighters": 19
+      "outcome": "victory",
+      "seconds": 26.75,
+      "playerHp": 240,
+      "enemyHp": 0,
+      "peakFighters": 25
     },
     {
       "rules": 13,
@@ -747,7 +747,7 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
@@ -757,21 +757,21 @@
       "peakFighters": 40
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 10,
       "units": [
         "militia",
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
-      "outcome": "defeat",
-      "seconds": 17.15,
-      "playerHp": 0,
-      "enemyHp": 320,
-      "peakFighters": 22
+      "outcome": "victory",
+      "seconds": 38.4,
+      "playerHp": 240,
+      "enemyHp": 0,
+      "peakFighters": 25
     },
     {
       "rules": 13,
@@ -781,24 +781,24 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "victory",
-      "seconds": 19.55,
+      "seconds": 19.6,
       "playerHp": 240,
       "enemyHp": 0,
       "peakFighters": 38
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 11,
       "units": [
         "militia",
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
@@ -815,24 +815,24 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
-      "seconds": 29.95,
+      "seconds": 27.6,
       "playerHp": 0,
       "enemyHp": 900,
-      "peakFighters": 22
+      "peakFighters": 21
     },
     {
-      "rules": 14,
+      "rules": 16,
       "stage": 19,
       "units": [
         "militia",
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
       "level": 1,
       "outcome": "defeat",
@@ -851,7 +851,7 @@
         "slinger",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -871,7 +871,7 @@
         "militia",
         "slinger"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -881,7 +881,7 @@
         "slinger",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -891,7 +891,7 @@
         "slinger",
         "slinger"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -901,7 +901,7 @@
         "hatchling",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -911,7 +911,7 @@
         "hatchling",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 3
     },
     {
       "units": [
@@ -919,9 +919,9 @@
         "militia",
         "slinger",
         "hatchling",
-        "medic"
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 4
     },
     {
       "units": [
@@ -929,37 +929,7 @@
         "militia",
         "militia",
         "hatchling",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "militia",
-        "slinger",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "slinger",
-        "hatchling",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "militia",
-        "hatchling",
-        "ballista"
+        "herbalist"
       ],
       "cleared": 1
     },
@@ -969,9 +939,39 @@
         "militia",
         "militia",
         "slinger",
-        "ballista"
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 4
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "slinger",
+        "hatchling",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "militia",
+        "hatchling",
+        "mangonel"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "militia",
+        "slinger",
+        "mangonel"
+      ],
+      "cleared": 8
     },
     {
       "units": [
@@ -981,7 +981,7 @@
         "slinger",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -991,7 +991,7 @@
         "slinger",
         "slinger"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -1001,7 +1001,7 @@
         "hatchling",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -1009,9 +1009,9 @@
         "slinger",
         "slinger",
         "hatchling",
-        "medic"
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -1019,9 +1019,9 @@
         "militia",
         "slinger",
         "slinger",
-        "medic"
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -1029,9 +1029,9 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -1039,9 +1039,9 @@
         "militia",
         "slinger",
         "slinger",
-        "ballista"
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -1051,7 +1051,7 @@
         "hatchling",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -1061,6 +1061,26 @@
         "hatchling",
         "hatchling"
       ],
+      "cleared": 3
+    },
+    {
+      "units": [
+        "militia",
+        "slinger",
+        "hatchling",
+        "hatchling",
+        "herbalist"
+      ],
+      "cleared": 4
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "hatchling",
+        "hatchling",
+        "herbalist"
+      ],
       "cleared": 1
     },
     {
@@ -1069,9 +1089,9 @@
         "slinger",
         "hatchling",
         "hatchling",
-        "medic"
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -1079,47 +1099,27 @@
         "militia",
         "hatchling",
         "hatchling",
-        "medic"
+        "mangonel"
       ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "slinger",
-        "hatchling",
-        "hatchling",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "hatchling",
-        "hatchling",
-        "ballista"
-      ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
         "militia",
         "slinger",
         "hatchling",
-        "medic",
-        "medic"
+        "herbalist",
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 4
     },
     {
       "units": [
         "militia",
         "militia",
         "hatchling",
-        "medic",
-        "medic"
+        "herbalist",
+        "herbalist"
       ],
       "cleared": 1
     },
@@ -1128,78 +1128,8 @@
         "militia",
         "militia",
         "slinger",
-        "medic",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "slinger",
-        "hatchling",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "hatchling",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "slinger",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "slinger",
-        "hatchling",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "hatchling",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "militia",
-        "slinger",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "slinger",
-        "slinger",
-        "slinger",
-        "hatchling"
+        "herbalist",
+        "herbalist"
       ],
       "cleared": 2
     },
@@ -1207,11 +1137,81 @@
       "units": [
         "militia",
         "slinger",
+        "hatchling",
+        "herbalist",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "hatchling",
+        "herbalist",
+        "mangonel"
+      ],
+      "cleared": 5
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "slinger",
+        "herbalist",
+        "mangonel"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "militia",
+        "slinger",
+        "hatchling",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 10
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "hatchling",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "militia",
+        "slinger",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "slinger",
+        "slinger",
+        "hatchling"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "slinger",
         "slinger",
         "slinger",
         "slinger"
       ],
-      "cleared": 2
+      "cleared": 8
     },
     {
       "units": [
@@ -1221,7 +1221,7 @@
         "hatchling",
         "hatchling"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
@@ -1229,9 +1229,9 @@
         "slinger",
         "slinger",
         "hatchling",
-        "medic"
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -1239,9 +1239,9 @@
         "slinger",
         "slinger",
         "slinger",
-        "medic"
+        "herbalist"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
@@ -1249,9 +1249,9 @@
         "slinger",
         "slinger",
         "hatchling",
-        "ballista"
+        "mangonel"
       ],
-      "cleared": 2
+      "cleared": 8
     },
     {
       "units": [
@@ -1259,47 +1259,237 @@
         "slinger",
         "slinger",
         "slinger",
-        "ballista"
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "hatchling",
+        "hatchling",
+        "hatchling"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "hatchling",
+        "hatchling",
+        "herbalist"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "hatchling",
+        "hatchling",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "hatchling",
+        "herbalist",
+        "herbalist"
+      ],
+      "cleared": 4
+    },
+    {
+      "units": [
+        "militia",
+        "slinger",
+        "slinger",
+        "herbalist",
+        "herbalist"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "hatchling",
+        "herbalist",
+        "mangonel"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "militia",
+        "slinger",
+        "slinger",
+        "herbalist",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "slinger",
+        "slinger",
+        "hatchling",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "slinger",
+        "slinger",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "slinger",
+        "hatchling",
+        "hatchling",
+        "hatchling",
+        "hatchling"
+      ],
+      "cleared": 7
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "hatchling",
+        "hatchling",
+        "hatchling"
       ],
       "cleared": 4
     },
     {
       "units": [
         "slinger",
-        "slinger",
         "hatchling",
         "hatchling",
-        "hatchling"
+        "hatchling",
+        "herbalist"
+      ],
+      "cleared": 4
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "hatchling",
+        "hatchling",
+        "herbalist"
       ],
       "cleared": 1
     },
     {
       "units": [
         "slinger",
+        "hatchling",
+        "hatchling",
+        "hatchling",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "hatchling",
+        "hatchling",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
         "slinger",
         "hatchling",
         "hatchling",
-        "medic"
+        "herbalist",
+        "herbalist"
+      ],
+      "cleared": 4
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "hatchling",
+        "herbalist",
+        "herbalist"
       ],
       "cleared": 1
     },
     {
       "units": [
         "slinger",
-        "slinger",
         "hatchling",
         "hatchling",
-        "ballista"
+        "herbalist",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 7
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "hatchling",
+        "herbalist",
+        "mangonel"
+      ],
+      "cleared": 5
     },
     {
       "units": [
         "slinger",
+        "hatchling",
+        "hatchling",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "hatchling",
+        "mangonel",
+        "mangonel"
+      ],
+      "cleared": 8
+    },
+    {
+      "units": [
         "slinger",
         "hatchling",
-        "medic",
-        "medic"
+        "herbalist",
+        "herbalist",
+        "herbalist"
+      ],
+      "cleared": 2
+    },
+    {
+      "units": [
+        "militia",
+        "hatchling",
+        "herbalist",
+        "herbalist",
+        "herbalist"
       ],
       "cleared": 1
     },
@@ -1307,49 +1497,9 @@
       "units": [
         "militia",
         "slinger",
-        "slinger",
-        "medic",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "slinger",
-        "hatchling",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "slinger",
-        "slinger",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "slinger",
-        "hatchling",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "slinger",
-        "slinger",
-        "ballista",
-        "ballista"
+        "herbalist",
+        "herbalist",
+        "herbalist"
       ],
       "cleared": 2
     },
@@ -1357,241 +1507,91 @@
       "units": [
         "slinger",
         "hatchling",
-        "hatchling",
-        "hatchling",
-        "hatchling"
+        "herbalist",
+        "herbalist",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 4
     },
     {
       "units": [
         "militia",
         "hatchling",
-        "hatchling",
-        "hatchling",
-        "hatchling"
+        "herbalist",
+        "herbalist",
+        "mangonel"
       ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "hatchling",
-        "hatchling",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "hatchling",
-        "hatchling",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "hatchling",
-        "hatchling",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "hatchling",
-        "hatchling",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "hatchling",
-        "medic",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "hatchling",
-        "medic",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "hatchling",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "hatchling",
-        "medic",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "hatchling",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "hatchling",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "medic",
-        "medic",
-        "medic"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "medic",
-        "medic",
-        "medic"
-      ],
-      "cleared": 1
+      "cleared": 3
     },
     {
       "units": [
         "militia",
         "slinger",
-        "medic",
-        "medic",
-        "medic"
+        "herbalist",
+        "herbalist",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 6
     },
     {
       "units": [
         "slinger",
         "hatchling",
-        "medic",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
         "militia",
         "hatchling",
-        "medic",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 7
     },
     {
       "units": [
         "militia",
         "slinger",
-        "medic",
-        "medic",
-        "ballista"
+        "herbalist",
+        "mangonel",
+        "mangonel"
       ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "slinger",
-        "hatchling",
-        "medic",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "hatchling",
-        "medic",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
-    },
-    {
-      "units": [
-        "militia",
-        "slinger",
-        "medic",
-        "ballista",
-        "ballista"
-      ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
         "slinger",
         "hatchling",
-        "ballista",
-        "ballista",
-        "ballista"
+        "mangonel",
+        "mangonel",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
         "militia",
         "hatchling",
-        "ballista",
-        "ballista",
-        "ballista"
+        "mangonel",
+        "mangonel",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 8
     },
     {
       "units": [
         "militia",
         "slinger",
-        "ballista",
-        "ballista",
-        "ballista"
+        "mangonel",
+        "mangonel",
+        "mangonel"
       ],
-      "cleared": 1
+      "cleared": 10
     }
   ]
 }

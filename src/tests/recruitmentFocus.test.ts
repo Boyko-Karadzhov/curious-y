@@ -9,7 +9,7 @@ const totalRate = (timers: number[]) => timers.reduce((total, interval) => total
 const army = () => {
     const state = newKingdom();
     state.buildings.barracks = 1;
-    state.armySlots = ['militia', 'slinger', 'hatchling', 'ballista', 'medic'];
+    state.armySlots = ['militia', 'slinger', 'hatchling', 'mangonel', 'herbalist'];
     return seedRoster(state);
 };
 
