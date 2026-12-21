@@ -1,10 +1,11 @@
 import { prerequisitesMastered, type JourneyNode, type LearningGraph } from '../_shared/journey.ts';
 import { createBoss, expandNode, type CurriculumExpansion } from './curriculum.ts';
+import { selectCurriculumTarget } from './curriculumSelection.ts';
 import { rateGeneration, type LearningContext } from './learningContext.ts';
 
 type ExpansionLease = {
     lease: string;
-    graph: LearningGraph & { generation: number }
+    graph: LearningGraph & { generation: number };
 };
 
 export async function expandCurriculum(context: LearningContext, graph: LearningGraph & { generation: number }, topic: string, target?: JourneyNode) {
@@ -34,20 +35,35 @@ async function prepareStage(context: LearningContext, reservation: ExpansionLeas
     return expansionProgress(reservation, topic, expansion.nodes, target);
 }
 
+function nextTargetAfterExpansion(graph: LearningGraph, nodes: JourneyNode[], topic: string, target?: JourneyNode): JourneyNode | undefined {
+    if (target) {
+        return target;
+    }
+
+    const merged = [...graph.nodes.filter(node => !nodes.some(added => added.id === node.id)), ...nodes];
+    return selectCurriculumTarget({
+        nodes: merged,
+        progress: graph.progress
+    }, topic);
+}
+
 function expansionProgress(reservation: ExpansionLease, topic: string, nodes: JourneyNode[], target?: JourneyNode) {
     const graph = reservation.graph;
+    const next = nextTargetAfterExpansion(graph, nodes, topic, target);
     const terms = target ? [target.title] : nodes.filter(node => node.kind === 'concept' &&
         prerequisitesMastered(node, [...nodes, ...graph.nodes], graph.progress)).slice(0, 6).map(node => node.title);
+    const readyForQuestion = !!target || (!!next && next.expanded !== false);
     return {
         preparing: true as const,
         topic,
         generation: graph.generation,
         progress: {
-            stage: target ? 'question' as const : 'terms' as const,
-            terms,
-            topic
+            stage: readyForQuestion ? 'question' as const : 'terms' as const,
+            terms: terms.length ? terms : next ? [next.title] : [],
+            topic,
+            ...(next && !readyForQuestion ? { focus: next.title } : {})
         },
-        ...(target ? { targetNodeId: target.id } : {})
+        ...(next ? { targetNodeId: next.id } : {})
     };
 }
 

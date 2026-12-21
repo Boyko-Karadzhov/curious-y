@@ -1,18 +1,18 @@
 // Model choice is an application decision, never a client-controlled parameter.
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const KNOWLEDGE_MODEL = 'gemini-3.8-flash';
-export type GeminiProfile = 'standard' | 'knowledge';
+export type GeminiProfile = 'standard' | 'fast-knowledge' | 'knowledge';
 const GEMINI_TIMEOUT_MS = 60000;
 
 type Json = Record<string, unknown>;
 type Failure = {
     message: string;
-    reasons: string[]
+    reasons: string[];
 };
 type Attempt = {
     response: Response;
     detail: string;
-    failure: Failure
+    failure: Failure;
 };
 
 function providerFailure(detail: string): Failure {
@@ -32,25 +32,32 @@ function providerFailure(detail: string): Failure {
     }
 }
 
+function generationConfigFor(schema: Json | undefined, constrained: boolean, profile: GeminiProfile): Json {
+    if (!schema) {
+        return {
+            maxOutputTokens: 2048,
+            thinkingConfig: { thinkingLevel: 'LOW' }
+        };
+    }
+
+    const thinkingLevel = profile === 'knowledge' ? 'MEDIUM' : 'LOW';
+    const maxOutputTokens = profile === 'knowledge' ? 16384 : 8192;
+    return {
+        maxOutputTokens,
+        responseMimeType: 'application/json',
+        thinkingConfig: { thinkingLevel },
+        ...(constrained ? { responseSchema: schema } : {})
+    };
+}
+
 function requestBody(prompt: string, schema: Json | undefined, constrained: boolean, profile: GeminiProfile): string {
     const text = schema && !constrained ? `${prompt}\nReturn only JSON matching this schema: ${JSON.stringify(schema)}` : prompt;
-    const generationConfig = schema
-        ? {
-            maxOutputTokens: profile === 'knowledge' ? 16384 : 8192,
-            temperature: 0.85,
-            responseMimeType: 'application/json',
-            ...(constrained ? { responseSchema: schema } : {})
-        }
-        : {
-            temperature: 0.65,
-            maxOutputTokens: 2048
-        };
     return JSON.stringify({
         contents: [{
             role: 'user',
             parts: [{ text }]
         }],
-        generationConfig
+        generationConfig: generationConfigFor(schema, constrained, profile)
     });
 }
 
@@ -65,7 +72,7 @@ async function requestGemini(apiKey: string, prompt: string, schema: Json | unde
 }
 
 async function fetchGemini(apiKey: string, prompt: string, schema: Json | undefined, constrained: boolean, profile: GeminiProfile): Promise<Response> {
-    const model = profile === 'knowledge' ? KNOWLEDGE_MODEL : GEMINI_MODEL;
+    const model = profile === 'standard' ? GEMINI_MODEL : KNOWLEDGE_MODEL;
     try {
         return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: 'POST',
@@ -84,7 +91,7 @@ async function fetchGemini(apiKey: string, prompt: string, schema: Json | undefi
 function readableNetworkError(error: unknown): Error {
     const failure = error && typeof error === 'object' ? error as {
         name?: unknown;
-        message?: unknown
+        message?: unknown;
     } : {};
     if (failure.name === 'TimeoutError' || (typeof failure.message === 'string' && /signal timed out/i.test(failure.message))) {
         return new Error('Gemini took too long to generate this learning material. Your progress is saved; please retry.');

@@ -39,6 +39,7 @@ vi.mock('../services/backend', () => ({
     generateJourneyQuestion: vi.fn(),
     practiceJourney: vi.fn(),
     prepareInitialTree: vi.fn().mockResolvedValue({ prepared: true }),
+    prefetchPracticeQuestion: vi.fn().mockResolvedValue(null),
     getKnowledgeGraph: vi.fn(),
     getServerJourney: vi.fn(),
     nextServerJourney: vi.fn(),

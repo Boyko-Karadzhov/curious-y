@@ -12,6 +12,14 @@ type Reservation = {
 };
 type QuestionTarget = QuestionStep & { nodeId: string };
 
+function questionProfile(target: QuestionTarget) {
+    if (target.kind === 'reasoning' && (target.reasoningComplexity === 'synthesis' || target.reasoningComplexity === 'derivation')) {
+        return 'knowledge' as const;
+    }
+
+    return 'fast-knowledge' as const;
+}
+
 async function prepareQuestion(context: LearningContext, reservation: Reservation, target: QuestionTarget): Promise<QuestionContent> {
     const node = reservation.node;
     if (node.kind === 'boss') {
@@ -27,9 +35,12 @@ async function prepareQuestion(context: LearningContext, reservation: Reservatio
     }
 
     await rateGeneration(context.rpc);
-    const history = await context.rpc<string[]>('graph_question_history');
+    const [history, key] = await Promise.all([
+        context.rpc<string[]>('graph_question_history'),
+        context.getKey()
+    ]);
     const prompt = journeyQuestionPrompt(node, target);
-    return structured(await context.getKey(), prompt, questionSchema, value => validateJourneyQuestion(value, history, target), true, 'knowledge');
+    return structured(key, prompt, questionSchema, value => validateJourneyQuestion(value, history, target), true, questionProfile(target));
 }
 
 async function finishQuestion(context: LearningContext, reservation: Reservation, target: QuestionTarget) {

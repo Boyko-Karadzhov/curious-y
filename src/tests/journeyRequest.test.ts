@@ -53,18 +53,9 @@ describe('Question generation through the Gemini transport', () => {
                 error: null
             };
         }) };
-        const selected = await handleJourney(db, 'user', {
-            action: 'journey_practice',
-            topic: 'Life'
-        }, async () => 'test-key');
-        expect(selected).toMatchObject({ progress: { stage: 'question' } });
-        const target = 'targetNodeId' in selected ? selected.targetNodeId : undefined;
-        expect(target).toBeDefined();
         const result = await handleJourney(db, 'user', {
             action: 'journey_practice',
-            topic: 'Life',
-            targetNodeId: target,
-            generation: 0
+            topic: 'Life'
         }, async () => 'test-key');
         expect(result).toMatchObject({ questionRow: {
             id: 'issued',
@@ -72,6 +63,7 @@ describe('Question generation through the Gemini transport', () => {
         } });
         expect(fetchMock).toHaveBeenCalledTimes(1);
         const request = JSON.parse((fetchMock.mock.calls as unknown as [string, RequestInit][])[0][1].body as string);
+        expect(request.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'LOW' });
         expect(request.generationConfig.responseSchema.properties).toHaveProperty('correctAnswer');
         expect(request.generationConfig.responseSchema.properties).not.toHaveProperty('options');
         expect(db.rpc).toHaveBeenLastCalledWith('cancel_question_generation', expect.objectContaining({ p_lease: 'lease' }));

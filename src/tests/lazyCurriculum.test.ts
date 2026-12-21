@@ -129,7 +129,7 @@ it('rejects a boss that asks the player to guess the outcome', async () => {
 
 function expectBossGenerationCall() {
     expect(callGemini).toHaveBeenCalledTimes(2);
-    expect(callGemini).toHaveBeenNthCalledWith(1, 'key', expect.any(String), expect.any(Object), true, 'knowledge');
+    expect(callGemini).toHaveBeenNthCalledWith(1, 'key', expect.any(String), expect.any(Object), true, 'fast-knowledge');
     expect(vi.mocked(callGemini).mock.calls[0][1]).not.toContain('prerequisite concept tree');
     expect(vi.mocked(callGemini).mock.calls[0][1]).not.toContain(DIMENSION_GUIDANCE.intuition);
     expect(vi.mocked(callGemini).mock.calls[1][1]).toContain(DIMENSION_GUIDANCE.intuition);

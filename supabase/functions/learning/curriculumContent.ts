@@ -20,5 +20,5 @@ function validateKnowledge(value: unknown): Knowledge {
 }
 
 export async function prepareKnowledge(key: string, node: ConceptNode, prerequisites: ConceptNode[] = []): Promise<Knowledge> {
-    return structured(key, knowledgePrompt(node, prerequisites), knowledgeSchema, validateKnowledge, true, 'knowledge');
+    return structured(key, knowledgePrompt(node, prerequisites), knowledgeSchema, validateKnowledge, true, 'fast-knowledge');
 }

@@ -27,7 +27,7 @@ export async function prepareWithRetry<T>(request: () => Promise<T>, options: Op
                 stage,
                 topic: options.topic
             });
-            await delay(stage === 'waiting' ? 2000 : retries * 1250);
+            await delay(stage === 'waiting' ? 800 : retries * 1000);
         }
     }
 

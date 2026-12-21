@@ -47,7 +47,7 @@ async function practiceNode(context: LearningContext, graph: LearningGraph & { g
         return expandCurriculum(context, graph, node.topic, node);
     }
 
-    return handleQuestion(context, nodeId);
+    return handleQuestion(context, nodeId, graph);
 }
 
 async function prepareInitialTree(context: LearningContext, graph: LearningGraph & { generation: number }, topic?: string) {
@@ -55,8 +55,15 @@ async function prepareInitialTree(context: LearningContext, graph: LearningGraph
         throw new Error('Choose an initial learning topic.');
     }
 
-    if (!graph.nodes.some(node => node.kind === 'boss' && node.topic === topic)) {
-        await expandCurriculum(context, graph, topic!);
+    let current = graph;
+    if (!current.nodes.some(node => node.kind === 'boss' && node.topic === topic)) {
+        await expandCurriculum(context, current, topic!);
+        current = await loadGraph(context.rpc);
+    }
+
+    const leaf = selectCurriculumTarget(current, topic);
+    if (leaf && leaf.expanded === false) {
+        await expandCurriculum(context, current, leaf.topic, leaf);
     }
 
     return { prepared: true };
@@ -68,28 +75,15 @@ async function selectPractice(context: LearningContext, graph: LearningGraph & {
         return expandCurriculum(context, graph, topic ?? requestedTopic({}));
     }
 
-    return {
-        preparing: true as const,
-        topic: target.topic,
-        generation: graph.generation,
-        targetNodeId: target.id,
-        progress: target.expanded === false
-            ? {
-                stage: 'terms' as const,
-                topic: target.topic,
-                terms: [target.title],
-                focus: target.title
-            }
-            : {
-                stage: 'question' as const,
-                topic: target.topic,
-                terms: target.kind === 'concept' ? [target.title] : []
-            }
-    };
+    if (target.expanded === false) {
+        return expandCurriculum(context, graph, target.topic, target);
+    }
+
+    return handleQuestion(context, target.id, graph);
 }
 
-async function handleQuestion(context: LearningContext, nodeId: unknown) {
-    const graph = await loadGraph(context.rpc);
+async function handleQuestion(context: LearningContext, nodeId: unknown, loaded?: LearningGraph & { generation: number }) {
+    const graph = loaded ?? await loadGraph(context.rpc);
     const node = knowledgeGraph(graph).nodes.find(candidate => candidate.id === nodeId);
     if (!node || node.status === 'completed') {
         throw new Error('This discovery is unavailable.');

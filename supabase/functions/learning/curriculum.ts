@@ -73,7 +73,7 @@ export async function createBoss(key: string, topic: string, graph: LearningGrap
 
 function generateBossQuestion(key: string, topic: string, angle: string, subtopic: string): Promise<QuestionContent> {
     return structured(key, bossQuestionPrompt(topic, angle, subtopic), questionSchema,
-        validateQuestionContent, true, 'knowledge');
+        validateQuestionContent, true, 'fast-knowledge');
 }
 
 function generateConcepts(key: string, question: QuestionContent): Promise<ConceptPlan> {

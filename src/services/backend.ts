@@ -207,6 +207,8 @@ export const prepareInitialTree = async (topic: string, current: () => boolean) 
         report: preparationOptions.report
     });
 
+export const prefetchPracticeQuestion = (topic: string) => practiceJourney(topic, preparationOptions);
+
 export const generateJourneyQuestion = async (target: JourneyTarget, options = preparationOptions) =>
     (await prepareWithRetry(() => invokeLearning<{ question: Question }>({
         action: 'journey_question',

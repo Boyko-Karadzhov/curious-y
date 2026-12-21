@@ -44,12 +44,23 @@ describe('Server Gemini requests', () => {
         await expect(callGemini('test-key', 'Hello')).rejects.toThrow(message);
     });
 
-    it('uses the knowledge model in one request', async () => {
+    it('uses the knowledge model with tuned thinking levels in one request', async () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] })));
         await expect(callGemini('test-key', 'Prepare a lesson', { type: 'OBJECT' }, true, 'knowledge')).resolves.toBe('{}');
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock.mock.calls[0][0]).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body).generationConfig.maxOutputTokens).toBe(16384);
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body).generationConfig).toMatchObject({
+            maxOutputTokens: 16384,
+            thinkingConfig: { thinkingLevel: 'MEDIUM' }
+        });
+
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] })));
+        await expect(callGemini('test-key', 'Write a question', { type: 'OBJECT' }, true, 'fast-knowledge')).resolves.toBe('{}');
+        expect(fetchMock.mock.calls[1][0]).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body).generationConfig).toMatchObject({
+            maxOutputTokens: 8192,
+            thinkingConfig: { thinkingLevel: 'LOW' }
+        });
     });
 
     it('reports a truncated response before parsing its incomplete JSON', async () => {

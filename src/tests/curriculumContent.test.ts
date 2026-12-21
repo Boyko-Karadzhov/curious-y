@@ -28,7 +28,7 @@ describe('Concept expansion', () => {
         expect(await prepareKnowledge('key', node)).toEqual(knowledge);
         expect(node).toEqual(before);
         expect(callGemini).toHaveBeenCalledTimes(1);
-        expect(callGemini).toHaveBeenCalledWith('key', expect.any(String), expect.any(Object), true, 'knowledge');
+        expect(callGemini).toHaveBeenCalledWith('key', expect.any(String), expect.any(Object), true, 'fast-knowledge');
     });
 
     it.each([

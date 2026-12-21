@@ -81,7 +81,7 @@ beforeEach(() => {
 });
 
 describe('Topic and concept selection', () => {
-    it('fills the selected concept and returns its stable continuation target', async () => {
+    it('fills the selected concept in one round-trip and returns its stable continuation target', async () => {
         const nodes = preparedJourney('Life').nodes.slice(1, 2);
         nodes[0].expanded = false;
         nodes[0].dimensions = {
@@ -89,11 +89,19 @@ describe('Topic and concept selection', () => {
             precision: nodes[0].definition
         };
         const state = database(nodes);
-        const result = await stage(state.db, completeKnowledge);
+        answer(completeKnowledge);
+        const result = await requestPractice(state.db, 'Life');
         expect(issuedTarget(state.db)).toBeUndefined();
         expect(result).toMatchObject({ targetNodeId: nodes[0].id });
         expect(state.graph.nodes[0].expanded).toBe(true);
         expect(Object.keys(state.graph.nodes[0].dimensions)).toEqual(DIMENSION_ORDER);
+    });
+    it('issues an already-expanded concept in a single journey_practice round-trip without reloading the graph', async () => {
+        const { db } = database([preparedJourney('Life').nodes[0]]);
+        const result = await requestPractice(db, 'Life');
+        expect(result).toHaveProperty('questionRow');
+        expect(issuedTarget(db)?.p_node).toBe('food-fuel');
+        expect(db.rpc.mock.calls.filter(c => c[0] === 'load_learning_graph')).toHaveLength(1);
     });
     it('honors the reached foundation on continuation instead of making a fresh draw', async () => {
         const { db } = database(undefined, true);
@@ -139,7 +147,7 @@ describe('Topic and concept selection', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0);
         answer(sampleQuestion());
         answer({ dependencies: [] });
-        const result = await practice(db);
+        const result = await requestPractice(db);
         expect(result).toMatchObject({
             preparing: true,
             topic: 'Physics'
@@ -180,7 +188,7 @@ describe('Prepared dimension questions', () => {
         }
 
         expect(vi.mocked(callGemini).mock.calls[0][1]).toContain(graph.nodes[0].dimensions.intuition);
-        expect(vi.mocked(callGemini).mock.calls[0][4]).toBe('knowledge');
+        expect(vi.mocked(callGemini).mock.calls[0][4]).toBe('fast-knowledge');
     });
     it('rejects malformed choices without retrying', async () => {
         const { db } = database();
@@ -228,16 +236,11 @@ const dependency = (title: string, dependencies: IConceptDependency[] = []): ICo
     sampleIntuitionQuestion: `${title} uses a sensor and a heater to keep a room warm. Why does the sensor matter?`,
     dependencies
 });
-async function stage(db: ReturnType<typeof database>['db'], response: unknown) {
-    answer(response);
-    return practice(db, 'Life');
-}
-
 async function stageBoss(db: ReturnType<typeof database>['db'], response: unknown) {
     const { dependencies, ...question } = response as ReturnType<typeof sampleQuestion> & { dependencies: ReturnType<typeof dependency>[] };
     answer(question);
     answer({ dependencies });
-    return practice(db, 'Life');
+    return requestPractice(db, 'Life');
 }
 
 describe('Complete dependency tree persistence', () => {
@@ -288,7 +291,8 @@ describe('Complete dependency tree persistence', () => {
             }
         } as JourneyNode;
         const state = database([leaf]);
-        const prepared = await stage(state.db, completeKnowledge);
+        answer(completeKnowledge);
+        const prepared = await requestPractice(state.db, 'Life');
         expect(prepared).toMatchObject({ targetNodeId: leaf.id });
         await handleJourney(state.db, 'user', {
             action: 'journey_practice',

@@ -10,6 +10,7 @@ import { demoGeneration, demoKnowledgeGraph } from '../../lib/kingdom/demoLearni
 import { nextLearningStep, saveLearningPath, type LearningPath } from '../../lib/kingdom/learningPath';
 import { loadKingdom } from '../../lib/kingdom/storage';
 import { generateJourneyQuestion, getKnowledgeGraph, getServerKingdom, practiceJourney } from '../../services/backend';
+import { consumePrefetchedQuestion } from './questionPrefetch';
 import { getLocalConcepts } from '../../services/database';
 import { LearningRequestError, missingGeminiKey } from '../../services/learningErrors';
 import type { useKingdom } from '../../lib/kingdom/useKingdom';
@@ -162,11 +163,15 @@ function beginRequest(context: Context, topic?: string, target?: JourneyTarget, 
 
 async function continuationInputs(context: Context, path: LearningPath) {
     const { dependencies: d } = context;
-    const graph = path.kind === 'concept'
-        ? d.isDemoUser ? demoKnowledgeGraph(d.user!.id) : await getKnowledgeGraph() : undefined;
     const needsKingdom = ['goal', 'tower'].includes(path.kind);
-    const kingdom = needsKingdom
-        ? d.isDemoUser ? loadKingdom(d.user!.id) : (await getServerKingdom()).state : d.kingdom.state;
+    const [graph, kingdom] = await Promise.all([
+        path.kind === 'concept'
+            ? (d.isDemoUser ? demoKnowledgeGraph(d.user!.id) : getKnowledgeGraph())
+            : undefined,
+        needsKingdom
+            ? (d.isDemoUser ? loadKingdom(d.user!.id) : getServerKingdom().then(snapshot => snapshot.state))
+            : d.kingdom.state,
+    ]);
     return {
         graph,
         kingdom
@@ -216,7 +221,7 @@ async function generateQuestion(context: Context, resolution: Resolution, curren
 }> {
     const { state: s, dependencies: d } = context;
     if (!d.isDemoUser) {
-        return { question: await generateLiveQuestion(s, resolution, current) };
+        return { question: await generateLiveQuestion(d.user!.id, s, resolution, current) };
     }
 
     const localGeneration = demoGeneration(d.user!.id);
@@ -230,7 +235,7 @@ async function generateQuestion(context: Context, resolution: Resolution, curren
     };
 }
 
-function generateLiveQuestion(state: LearningSessionState, resolution: Resolution, current: () => boolean) {
+async function generateLiveQuestion(userId: string, state: LearningSessionState, resolution: Resolution, current: () => boolean) {
     const options = {
         current,
         report: (progress: QuestionPreparation) => {
@@ -251,12 +256,19 @@ function generateLiveQuestion(state: LearningSessionState, resolution: Resolutio
         return generateJourneyQuestion(resolution.target, options);
     }
 
+    if (resolution.topic) {
+        const prefetched = await consumePrefetchedQuestion(userId, resolution.topic);
+        if (prefetched) {
+            return prefetched;
+        }
+    }
+
     return practiceJourney(resolution.topic, options);
 }
 
 async function waitForReveal(started: number): Promise<void> {
     const delay = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        ? 0 : Math.max(0, 650 - (performance.now() - started));
+        ? 0 : Math.max(0, 150 - (performance.now() - started));
     if (delay) {
         await new Promise(resolve => window.setTimeout(resolve, delay));
     }

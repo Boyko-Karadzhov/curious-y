@@ -10,6 +10,7 @@ import { createQuestionGeneration } from './questionGeneration';
 import { useRewardFlow } from './useRewardFlow';
 import { createAnswerFlow } from './answerFlow';
 import { useInitialTreeWarmup } from './useInitialTreeWarmup';
+import { useNextQuestionPrefetch } from './questionPrefetch';
 
 type KingdomController = ReturnType<typeof useKingdom>;
 
@@ -31,6 +32,13 @@ function useSessionWarmup(options: LearningSessionOptions, state: LearningSessio
         !resetting && !state.pendingLoading && !state.pendingLoadError && !state.isLoadingQuestion &&
         (!state.reward || state.reward.collected);
     useInitialTreeWarmup(user?.id, ready);
+    useNextQuestionPrefetch({
+        userId: user?.id,
+        enabled: ready && state.isAnswered && !!state.reward?.collected,
+        path: state.learningPath.current,
+        kingdom: kingdom.state,
+        triggerKey: state.reward?.collected ? state.currentQuestion?.id : undefined,
+    });
 }
 
 function clearHomeQuestion(state: LearningSessionState): void {
